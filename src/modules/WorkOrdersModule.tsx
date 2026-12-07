@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Wrench, Plus, Clock, User, MapPin, X, Check, Download } from 'lucide-react';
-import { PageHeader } from '../components/ui';
+import { PageHeader, StatusBadge } from '../components/ui';
+import { Drawer, Fact } from '../components/Drawer';
 import { InfoTip } from '../components/InfoTip';
 import { useStore } from '../context/store';
 import { useToast } from '../components/Toast';
@@ -17,9 +18,11 @@ const COLS: { key: WorkOrder['state']; label: string; color: string }[] = [
 
 export const WorkOrdersModule: React.FC = () => {
   const { workOrders, aircraft, moveWorkOrder, can } = useStore();
+  const toast = useToast();
   const aircraftById = (id: string) => aircraft.find(a => a.id === id);
   const [drag, setDrag] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [selected, setSelected] = useState<string | null>(null);
   const canWrite = can('work-orders', 'write');
 
   const exportWoCsv = () => {
@@ -88,7 +91,8 @@ export const WorkOrdersModule: React.FC = () => {
                   return (
                     <div key={w.id} draggable={canWrite}
                       onDragStart={() => setDrag(w.id)}
-                      className="panel" style={{ padding: 12, cursor: canWrite ? 'grab' : 'default', background: 'var(--bg-panel-2)' }}>
+                      onClick={() => setSelected(w.id)}
+                      className="panel" style={{ padding: 12, cursor: 'pointer', background: 'var(--bg-panel-2)' }}>
                       <div className="row between" style={{ marginBottom: 8 }}>
                         <span className="num tcyan" style={{ fontSize: 11.5, fontWeight: 600 }}>{w.wo}</span>
                         <span className={`badge ${w.priority === 'aog' ? 'aog' : w.priority === 'high' ? 'crit' : w.priority === 'med' ? 'warn' : 'muted'}`} style={{ fontSize: 8.5 }}>{w.priority}</span>
@@ -117,7 +121,91 @@ export const WorkOrdersModule: React.FC = () => {
       </div>
 
       {creating && <NewWorkOrderDrawer onClose={() => setCreating(false)} />}
+      {selected && <WorkOrderDetailDrawer id={selected} onClose={() => setSelected(null)} />}
     </div>
+  );
+};
+
+const TYPE_LABEL: Record<WorkOrder['type'], string> = { scheduled: 'Scheduled', unscheduled: 'Unscheduled', 'ad-sb': 'AD / SB', mod: 'Modification' };
+
+const WorkOrderDetailDrawer: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose }) => {
+  const { workOrders, aircraft, defects, moveWorkOrder, updateWorkOrder, can } = useStore();
+  const toast = useToast();
+  const w = workOrders.find(x => x.id === id);
+  const [hours, setHours] = useState('1');
+  const [assignee, setAssignee] = useState(w?.assignee ?? '');
+  if (!w) return null;
+  const canWrite = can('work-orders', 'write');
+  const ac = aircraft.find(a => a.id === w.aircraftId);
+  const idx = COLS.findIndex(c => c.key === w.state);
+  const col = COLS[idx];
+  const prev = idx > 0 ? COLS[idx - 1] : null;
+  const next = idx < COLS.length - 1 ? COLS[idx + 1] : null;
+  const pct = w.tasks ? Math.round((w.tasksDone / w.tasks) * 100) : 0;
+  const hrsPct = w.manHoursEst ? Math.round((w.manHoursActual / w.manHoursEst) * 100) : 0;
+  const daysLeft = Math.ceil((new Date(w.dueDate).getTime() - Date.now()) / 864e5);
+  const late = w.state !== 'closed' && daysLeft < 0;
+  const acDefects = defects.filter(d => d.aircraftId === w.aircraftId && d.status !== 'closed').slice(0, 4);
+  const source = w.id.startsWith('WO-AUTO') ? 'Created automatically when a maintenance countdown on this aircraft dropped below 15% remaining.'
+    : w.title.startsWith('[INSP]') ? 'Created from Schedule Inspection on the Ageing Aircraft page.' : null;
+  return (
+    <Drawer title={w.wo} subtitle={w.title} icon={<Wrench size={20} className="tcyan" />} info="wo.detail" onClose={onClose} width={520}>
+      <div className="row gap-8" style={{ marginBottom: 18, flexWrap: 'wrap' }}>
+        <span className="badge" style={{ color: col.color, borderColor: col.color, background: 'transparent' }}>{col.label}</span>
+        <span className={`badge ${w.priority === 'aog' ? 'aog' : w.priority === 'high' ? 'crit' : w.priority === 'med' ? 'warn' : 'muted'}`}>{w.priority}</span>
+        {late && <span className="badge crit">Overdue by {Math.abs(daysLeft)} day{Math.abs(daysLeft) === 1 ? '' : 's'}</span>}
+      </div>
+      {source && <div className="muted" style={{ fontSize: 12.5, marginBottom: 16, lineHeight: 1.6 }}>{source}</div>}
+      <div className="grid-2col" style={{ gap: 16, marginBottom: 20 }}>
+        <Fact label="Aircraft"><span className="num">{ac?.registration ?? w.aircraftId}</span><div className="muted" style={{ fontSize: 12 }}>{ac ? `${ac.model} ${ac.variant} · ${ac.base}` : ''}</div></Fact>
+        <Fact label="Aircraft status">{ac ? <StatusBadge status={ac.status} /> : '—'}</Fact>
+        <Fact label="Type">{TYPE_LABEL[w.type]}</Fact>
+        <Fact label="Zone">{w.zone}</Fact>
+        <Fact label="Opened"><span className="num">{w.openedDate}</span></Fact>
+        <Fact label="Due"><span className="num">{w.dueDate}</span><div className="muted" style={{ fontSize: 12 }}>{w.state === 'closed' ? 'Closed' : daysLeft < 0 ? `${Math.abs(daysLeft)} days past due` : daysLeft === 0 ? 'Due today' : `${daysLeft} days left`}</div></Fact>
+      </div>
+
+      <div className="eyebrow" style={{ marginBottom: 8 }}>Progress</div>
+      <div className="row between" style={{ fontSize: 12.5, marginBottom: 6 }}><span>Tasks</span><span className="num hi">{w.tasksDone} / {w.tasks} ({pct}%)</span></div>
+      <div style={{ height: 6, background: 'var(--bg-deep)', borderRadius: 100, marginBottom: 12 }}><div style={{ height: '100%', width: `${pct}%`, background: col.color, borderRadius: 100 }} /></div>
+      <div className="row between" style={{ fontSize: 12.5, marginBottom: 6 }}><span>Man-hours</span><span className="num hi" style={{ color: hrsPct > 100 ? 'var(--amber)' : undefined }}>{w.manHoursActual} / {w.manHoursEst} h ({hrsPct}%)</span></div>
+      <div style={{ height: 6, background: 'var(--bg-deep)', borderRadius: 100, marginBottom: 14 }}><div style={{ height: '100%', width: `${Math.min(100, hrsPct)}%`, background: hrsPct > 100 ? 'var(--amber)' : 'var(--cyan)', borderRadius: 100 }} /></div>
+      {canWrite && w.state !== 'closed' && (
+        <div className="row gap-8" style={{ marginBottom: 20, flexWrap: 'wrap' }}>
+          <button className="btn ghost sm" disabled={w.tasksDone >= w.tasks} onClick={() => updateWorkOrder(w.id, { tasksDone: w.tasksDone + 1 })}><Check size={13} /> Task done</button>
+          <button className="btn ghost sm" disabled={w.tasksDone <= 0} onClick={() => updateWorkOrder(w.id, { tasksDone: w.tasksDone - 1 })}>Undo task</button>
+          <input className="input num" style={{ width: 70 }} type="number" min="0" step="0.5" value={hours} onChange={e => setHours(e.target.value)} />
+          <button className="btn ghost sm" onClick={() => { const h = parseFloat(hours); if (h > 0) { updateWorkOrder(w.id, { manHoursActual: w.manHoursActual + h }); toast.push(`${h} h logged.`, 'success'); } }}><Clock size={13} /> Log hours</button>
+        </div>
+      )}
+
+      <div className="eyebrow" style={{ marginBottom: 8 }}>Assigned to</div>
+      {canWrite
+        ? <div className="row gap-8" style={{ marginBottom: 20 }}>
+            <input className="input" style={{ flex: 1 }} value={assignee} onChange={e => setAssignee(e.target.value)} placeholder="Engineer name" />
+            <button className="btn ghost" disabled={assignee.trim() === w.assignee} onClick={() => { updateWorkOrder(w.id, { assignee: assignee.trim() || 'Unassigned' }); toast.push('Assignee updated.', 'success'); }}>Save</button>
+          </div>
+        : <div className="hi" style={{ marginBottom: 20, fontSize: 13.5 }}>{w.assignee}</div>}
+
+      {acDefects.length > 0 && <>
+        <div className="eyebrow" style={{ marginBottom: 8 }}>Open defects on {ac?.registration}</div>
+        <div style={{ marginBottom: 20 }}>
+          {acDefects.map(d => (
+            <div key={d.id} className="row between" style={{ padding: '8px 0', borderBottom: '1px solid var(--line)', fontSize: 12.5 }}>
+              <span>{d.description}</span>
+              <span className="num muted">ATA {d.ata}{d.melCategory ? ` · Cat ${d.melCategory}` : ''}</span>
+            </div>
+          ))}
+        </div>
+      </>}
+
+      {canWrite && (
+        <div className="row gap-8">
+          {prev && <button className="btn ghost" style={{ flex: 1, justifyContent: 'center' }} onClick={() => { moveWorkOrder(w.id, prev.key); toast.push(`Moved to ${prev.label}.`, 'success'); }}>← {prev.label}</button>}
+          {next && <button className="btn primary" style={{ flex: 1, justifyContent: 'center' }} onClick={() => { moveWorkOrder(w.id, next.key); toast.push(`Moved to ${next.label}.`, 'success'); }}>{next.label} →</button>}
+        </div>
+      )}
+    </Drawer>
   );
 };
 

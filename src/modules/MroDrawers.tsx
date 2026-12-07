@@ -1,0 +1,266 @@
+import React, { useState } from 'react';
+import { Package, Wrench, FileText, Check, Plus, X, ClipboardCheck } from 'lucide-react';
+import { Drawer, Field, Fact, ErrorLine } from '../components/Drawer';
+import { StatusBadge } from '../components/ui';
+import { useStore } from '../context/store';
+import { useToast } from '../components/Toast';
+import type { Resource, Invoice, InvoiceLine, Status } from '../data/types';
+
+const today = () => new Date().toISOString().slice(0, 10);
+const addDays = (iso: string, n: number) => { const d = new Date(iso); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+
+export const money = (cur: string, n: number) => n.toLocaleString('en-US', { style: 'currency', currency: cur });
+
+/** Work out a tool's status from its calibration date (no typed status). */
+export const resourceStatus = (r: Resource): { status: Status; label: string; days: number | null } => {
+  if (r.type === 'Manual' || !r.calDue) return { status: 'airworthy', label: 'Serviceable', days: null };
+  const days = Math.ceil((new Date(r.calDue).getTime() - Date.now()) / 864e5);
+  if (days < 0) return { status: 'overdue', label: 'Out of Cal', days };
+  if (days <= 30) return { status: 'due-soon', label: 'Cal Due', days };
+  return { status: 'airworthy', label: 'Serviceable', days };
+};
+
+/* ================= ADD PART ================= */
+export const AddPartDrawer: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+  const { addPart } = useStore();
+  const toast = useToast();
+  const [pn, setPn] = useState(''); const [description, setDescription] = useState('');
+  const [category, setCategory] = useState('Consumable'); const [location, setLocation] = useState('');
+  const [qty, setQty] = useState('0'); const [minQty, setMinQty] = useState('1');
+  const [unitCost, setUnitCost] = useState('0'); const [shelf, setShelf] = useState('');
+  const [err, setErr] = useState('');
+  const save = () => {
+    if (!pn.trim()) return setErr('Enter the part number.');
+    if (!description.trim()) return setErr('Enter a description.');
+    const q = parseInt(qty, 10), m = parseInt(minQty, 10), c = parseFloat(unitCost);
+    if (isNaN(q) || q < 0) return setErr('Quantity must be 0 or more.');
+    if (isNaN(m) || m < 0) return setErr('Minimum quantity must be 0 or more.');
+    if (isNaN(c) || c < 0) return setErr('Unit cost must be 0 or more.');
+    const r = addPart({ pn, description: description.trim(), category, location: location.trim() || '—', qty: q, minQty: m, unitCost: c, shelfLifeDate: shelf || null });
+    if (!r.ok) return setErr(r.error ?? 'Could not add the part.');
+    toast.push(`Part ${pn.trim()} added to Inventory.`, 'success');
+    onClose();
+  };
+  return (
+    <Drawer title="Add Part" subtitle="New line in Inventory" icon={<Package size={20} className="tcyan" />} info="form.part" onClose={onClose}>
+      <Field label="Part number" info="form.part.pn"><input className="input num" placeholder="e.g. 12-34567" value={pn} onChange={e => setPn(e.target.value)} /></Field>
+      <Field label="Description" info="form.part.desc"><input className="input" placeholder="e.g. Hydraulic filter element" value={description} onChange={e => setDescription(e.target.value)} /></Field>
+      <div className="grid-2col" style={{ gap: 12 }}>
+        <Field label="Category" info="form.part.cat">
+          <select className="select" value={category} onChange={e => setCategory(e.target.value)}>
+            {['Consumable', 'Rotable', 'Tooling', 'Chemical'].map(c => <option key={c}>{c}</option>)}
+          </select>
+        </Field>
+        <Field label="Location" info="form.part.loc"><input className="input" placeholder="e.g. B-3-21" value={location} onChange={e => setLocation(e.target.value)} /></Field>
+        <Field label="Quantity on hand" info="form.part.qty"><input className="input num" type="number" min="0" value={qty} onChange={e => setQty(e.target.value)} /></Field>
+        <Field label="Minimum quantity" info="form.part.min"><input className="input num" type="number" min="0" value={minQty} onChange={e => setMinQty(e.target.value)} /></Field>
+        <Field label="Unit cost (USD)" info="form.part.cost"><input className="input num" type="number" min="0" step="0.01" value={unitCost} onChange={e => setUnitCost(e.target.value)} /></Field>
+        <Field label="Shelf life ends (optional)" info="form.part.shelf"><input className="input" type="date" value={shelf} onChange={e => setShelf(e.target.value)} /></Field>
+      </div>
+      <ErrorLine msg={err} />
+      <button className="btn primary" style={{ width: '100%', justifyContent: 'center', padding: 12 }} onClick={save}><Check size={16} /> Add Part</button>
+    </Drawer>
+  );
+};
+
+/* ================= ADD RESOURCE ================= */
+export const AddResourceDrawer: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+  const { addResource } = useStore();
+  const toast = useToast();
+  const [type, setType] = useState<Resource['type']>('Tool');
+  const [name, setName] = useState(''); const [serial, setSerial] = useState('');
+  const [location, setLocation] = useState(''); const [revision, setRevision] = useState('');
+  const [interval, setIntervalDays] = useState('365'); const [lastCal, setLastCal] = useState(today());
+  const [notes, setNotes] = useState(''); const [err, setErr] = useState('');
+  const isManual = type === 'Manual';
+  const nextDue = !isManual && lastCal && parseInt(interval, 10) > 0 ? addDays(lastCal, parseInt(interval, 10)) : null;
+  const save = () => {
+    if (!name.trim()) return setErr('Enter a name.');
+    if (!isManual) {
+      if (!lastCal) return setErr('Enter the date it was last calibrated.');
+      if (!(parseInt(interval, 10) > 0)) return setErr('Calibration interval must be more than 0 days.');
+    }
+    const id = addResource({
+      name: name.trim(), type, serial: serial.trim(), location: location.trim() || '—',
+      calDue: nextDue, calIntervalDays: isManual ? 0 : parseInt(interval, 10), lastCalDate: isManual ? null : lastCal,
+      revision: isManual ? revision.trim() : '', notes: notes.trim(),
+    });
+    toast.push(`${id} added to Tools & Manuals.`, 'success');
+    onClose();
+  };
+  return (
+    <Drawer title="Add Resource" subtitle="A tool, ground equipment or manual" icon={<Wrench size={20} className="tcyan" />} info="form.res" onClose={onClose}>
+      <Field label="Type" info="form.res.type">
+        <select className="select" value={type} onChange={e => setType(e.target.value as Resource['type'])}>
+          <option value="Tool">Tool</option><option value="GSE">GSE (ground support equipment)</option><option value="Manual">Manual</option>
+        </select>
+      </Field>
+      <Field label="Name" info="form.res.name"><input className="input" placeholder={isManual ? 'e.g. SRM Rev 12 — B737' : 'e.g. Torque wrench 1/2"'} value={name} onChange={e => setName(e.target.value)} /></Field>
+      <div className="grid-2col" style={{ gap: 12 }}>
+        {isManual
+          ? <Field label="Revision" info="form.res.rev"><input className="input" placeholder="e.g. Rev 12" value={revision} onChange={e => setRevision(e.target.value)} /></Field>
+          : <Field label="Serial number" info="form.res.serial"><input className="input num" value={serial} onChange={e => setSerial(e.target.value)} /></Field>}
+        <Field label="Location" info="form.res.loc"><input className="input" placeholder={isManual ? 'e.g. Technical library' : 'e.g. Tool crib A'} value={location} onChange={e => setLocation(e.target.value)} /></Field>
+        {!isManual && <>
+          <Field label="Last calibrated" info="form.res.last"><input className="input" type="date" value={lastCal} onChange={e => setLastCal(e.target.value)} /></Field>
+          <Field label="Calibrate every (days)" info="form.res.interval"><input className="input num" type="number" min="1" value={interval} onChange={e => setIntervalDays(e.target.value)} /></Field>
+        </>}
+      </div>
+      {!isManual && <div className="muted" style={{ fontSize: 12.5, marginBottom: 14 }}>Next calibration due: <span className="hi num">{nextDue ?? '—'}</span></div>}
+      <Field label="Notes (optional)" info="form.res.notes"><textarea className="input" rows={3} value={notes} onChange={e => setNotes(e.target.value)} /></Field>
+      <ErrorLine msg={err} />
+      <button className="btn primary" style={{ width: '100%', justifyContent: 'center', padding: 12 }} onClick={save}><Check size={16} /> Add Resource</button>
+    </Drawer>
+  );
+};
+
+/* ================= RESOURCE DETAIL ================= */
+export const ResourceDetailDrawer: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose }) => {
+  const { resources, updateResource, can } = useStore();
+  const toast = useToast();
+  const r = resources.find(x => x.id === id);
+  const [rev, setRev] = useState(r?.revision ?? '');
+  if (!r) return null;
+  const st = resourceStatus(r);
+  const canWrite = can('tools-manuals', 'write');
+  const recordCal = () => {
+    const t = today();
+    updateResource(r.id, { lastCalDate: t, calDue: addDays(t, r.calIntervalDays || 365) });
+    toast.push(`${r.id} calibration recorded. Next due ${addDays(t, r.calIntervalDays || 365)}.`, 'success');
+  };
+  return (
+    <Drawer title={r.name} subtitle={<span className="num">{r.id} · {r.type}</span>} icon={<FileText size={20} className="tcyan" />} info="form.res.detail" onClose={onClose}>
+      <div style={{ marginBottom: 18 }}><StatusBadge status={st.status} label={st.label} /></div>
+      {st.days !== null && (
+        <div className="panel panel-pad" style={{ marginBottom: 18, borderLeft: `3px solid ${st.status === 'overdue' ? 'var(--red)' : st.status === 'due-soon' ? 'var(--amber)' : 'var(--green)'}` }}>
+          <div className="hi" style={{ fontSize: 14, fontWeight: 600 }}>
+            {st.days < 0 ? `Calibration expired ${Math.abs(st.days)} day${Math.abs(st.days) === 1 ? '' : 's'} ago` : st.days === 0 ? 'Calibration due today' : `Calibration due in ${st.days} day${st.days === 1 ? '' : 's'}`}
+          </div>
+          {st.status === 'overdue' && <div className="muted" style={{ fontSize: 12.5, marginTop: 4 }}>Do not use this item until it is calibrated.</div>}
+        </div>
+      )}
+      <div className="grid-2col" style={{ gap: 16, marginBottom: 18 }}>
+        <Fact label="ID"><span className="num">{r.id}</span></Fact>
+        <Fact label="Type">{r.type}</Fact>
+        {r.type !== 'Manual' && <Fact label="Serial number"><span className="num">{r.serial || '—'}</span></Fact>}
+        {r.type === 'Manual' && <Fact label="Revision">{r.revision || '—'}</Fact>}
+        <Fact label="Location">{r.location}</Fact>
+        {r.type !== 'Manual' && <>
+          <Fact label="Last calibrated"><span className="num">{r.lastCalDate ?? '—'}</span></Fact>
+          <Fact label="Next due"><span className="num">{r.calDue ?? '—'}</span></Fact>
+          <Fact label="Calibrated every">{r.calIntervalDays} days</Fact>
+        </>}
+        <Fact label="Added">{r.addedDate} by {r.addedBy}</Fact>
+      </div>
+      {r.notes && <div style={{ marginBottom: 18 }}><div className="eyebrow" style={{ marginBottom: 6 }}>Notes</div><div className="muted" style={{ fontSize: 13, lineHeight: 1.6 }}>{r.notes}</div></div>}
+      {canWrite && r.type !== 'Manual' && (
+        <button className="btn primary" style={{ width: '100%', justifyContent: 'center', padding: 12 }} onClick={recordCal}><ClipboardCheck size={16} /> Record calibration done today</button>
+      )}
+      {canWrite && r.type === 'Manual' && (
+        <div className="row gap-8">
+          <input className="input" style={{ flex: 1 }} value={rev} onChange={e => setRev(e.target.value)} placeholder="New revision" />
+          <button className="btn primary" onClick={() => { updateResource(r.id, { revision: rev.trim() }); toast.push('Revision updated.', 'success'); }}>Save revision</button>
+        </div>
+      )}
+    </Drawer>
+  );
+};
+
+/* ================= NEW QUOTATION ================= */
+export const NewQuotationDrawer: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+  const { invoices, addInvoice } = useStore();
+  const toast = useToast();
+  const [client, setClient] = useState(''); const [cur, setCur] = useState<Invoice['cur']>('USD');
+  const [date, setDate] = useState(today()); const [valid, setValid] = useState(addDays(today(), 30));
+  const [lines, setLines] = useState<{ description: string; qty: string; unitPrice: string }[]>([{ description: '', qty: '1', unitPrice: '' }]);
+  const [notes, setNotes] = useState(''); const [err, setErr] = useState('');
+  const parsed: InvoiceLine[] = lines.map(l => ({ description: l.description.trim(), qty: parseFloat(l.qty) || 0, unitPrice: parseFloat(l.unitPrice) || 0 }));
+  const total = parsed.reduce((s, l) => s + l.qty * l.unitPrice, 0);
+  const setLine = (i: number, patch: Partial<{ description: string; qty: string; unitPrice: string }>) => setLines(ls => ls.map((l, k) => k === i ? { ...l, ...patch } : l));
+  const clients = Array.from(new Set(invoices.map(i => i.client)));
+  const save = () => {
+    if (!client.trim()) return setErr('Enter the client name.');
+    const good = parsed.filter(l => l.description && l.qty > 0 && l.unitPrice >= 0);
+    if (good.length === 0) return setErr('Add at least one line with a description, quantity and price.');
+    if (good.length !== parsed.filter(l => l.description || l.unitPrice).length) return setErr('Each line needs a description and a quantity above 0.');
+    const no = addInvoice({ client: client.trim(), status: 'quote', cur, date, validUntil: valid || null, lines: good, notes: notes.trim() });
+    toast.push(`Quotation ${no} created.`, 'success');
+    onClose();
+  };
+  return (
+    <Drawer title="New Quotation" subtitle="Saved as a Quote until it is accepted" icon={<FileText size={20} className="tcyan" />} info="form.quo" onClose={onClose} width={560}>
+      <div className="grid-2col" style={{ gap: 12 }}>
+        <Field label="Client" info="form.quo.client">
+          <input className="input" list="quo-clients" placeholder="Company name" value={client} onChange={e => setClient(e.target.value)} />
+          <datalist id="quo-clients">{clients.map(c => <option key={c} value={c} />)}</datalist>
+        </Field>
+        <Field label="Currency" info="form.quo.cur">
+          <select className="select" value={cur} onChange={e => setCur(e.target.value as Invoice['cur'])}><option>USD</option><option>EUR</option><option>GBP</option></select>
+        </Field>
+        <Field label="Date" info="form.quo.date"><input className="input" type="date" value={date} onChange={e => setDate(e.target.value)} /></Field>
+        <Field label="Valid until" info="form.quo.valid"><input className="input" type="date" value={valid} onChange={e => setValid(e.target.value)} /></Field>
+      </div>
+      <div className="eyebrow" style={{ margin: '4px 0 8px', display: 'flex', alignItems: 'center' }}>Line items</div>
+      {lines.map((l, i) => (
+        <div key={i} className="row gap-8" style={{ marginBottom: 8, alignItems: 'center' }}>
+          <input className="input" style={{ flex: 3 }} placeholder="Description" value={l.description} onChange={e => setLine(i, { description: e.target.value })} />
+          <input className="input num" style={{ flex: 1, minWidth: 54 }} type="number" min="0" placeholder="Qty" value={l.qty} onChange={e => setLine(i, { qty: e.target.value })} />
+          <input className="input num" style={{ flex: 1.4, minWidth: 80 }} type="number" min="0" step="0.01" placeholder="Unit price" value={l.unitPrice} onChange={e => setLine(i, { unitPrice: e.target.value })} />
+          <button className="btn ghost sm" style={{ padding: 8 }} disabled={lines.length === 1} onClick={() => setLines(ls => ls.filter((_, k) => k !== i))} aria-label="Remove line"><X size={14} /></button>
+        </div>
+      ))}
+      <button className="btn ghost sm" onClick={() => setLines(ls => [...ls, { description: '', qty: '1', unitPrice: '' }])}><Plus size={13} /> Add line</button>
+      <div className="row between" style={{ margin: '16px 0', padding: '12px 14px', background: 'var(--bg-deep)', borderRadius: 8 }}>
+        <span className="eyebrow">Total</span><span className="num hi" style={{ fontSize: 18, fontWeight: 700 }}>{money(cur, total)}</span>
+      </div>
+      <Field label="Notes (optional)" info="form.quo.notes"><textarea className="input" rows={3} value={notes} onChange={e => setNotes(e.target.value)} /></Field>
+      <ErrorLine msg={err} />
+      <button className="btn primary" style={{ width: '100%', justifyContent: 'center', padding: 12 }} onClick={save}><Check size={16} /> Create Quotation</button>
+    </Drawer>
+  );
+};
+
+/* ================= INVOICE / QUOTATION DETAIL ================= */
+export const invoiceBadge = (s: Invoice['status']) => s === 'paid' ? 'ok' : s === 'overdue' ? 'crit' : s === 'quote' ? 'info' : 'warn';
+
+export const InvoiceDetailDrawer: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose }) => {
+  const { invoices, updateInvoice, can } = useStore();
+  const toast = useToast();
+  const inv = invoices.find(x => x.id === id);
+  if (!inv) return null;
+  const canWrite = can('sales', 'write');
+  const isQuote = inv.status === 'quote';
+  const act = (patch: Partial<Invoice>, msg: string) => { updateInvoice(inv.id, patch); toast.push(msg, 'success'); };
+  return (
+    <Drawer title={inv.no} subtitle={inv.client} icon={<FileText size={20} className="tcyan" />} info="form.inv.detail" onClose={onClose} width={560}>
+      <div className="row between" style={{ marginBottom: 18 }}>
+        <span className={`badge ${invoiceBadge(inv.status)}`} style={{ textTransform: 'capitalize' }}>{inv.status}</span>
+        <span className="num hi" style={{ fontSize: 22, fontWeight: 700 }}>{money(inv.cur, inv.amount)}</span>
+      </div>
+      <div className="grid-2col" style={{ gap: 16, marginBottom: 18 }}>
+        <Fact label="Client">{inv.client}</Fact>
+        <Fact label="Currency">{inv.cur}</Fact>
+        <Fact label="Issued"><span className="num">{inv.date}</span></Fact>
+        <Fact label={isQuote ? 'Valid until' : 'Payment due'}><span className="num">{inv.validUntil ?? '—'}</span></Fact>
+        <Fact label="Created by">{inv.createdBy}</Fact>
+      </div>
+      <div className="eyebrow" style={{ marginBottom: 8 }}>Line items</div>
+      <table className="tbl" style={{ marginBottom: 14 }}>
+        <thead><tr><th>Description</th><th>Qty</th><th>Unit price</th><th>Line total</th></tr></thead>
+        <tbody>
+          {inv.lines.map((l, i) => (
+            <tr key={i}><td>{l.description}</td><td className="num">{l.qty}</td><td className="num">{money(inv.cur, l.unitPrice)}</td><td className="num hi">{money(inv.cur, l.qty * l.unitPrice)}</td></tr>
+          ))}
+        </tbody>
+      </table>
+      {inv.notes && <div style={{ marginBottom: 18 }}><div className="eyebrow" style={{ marginBottom: 6 }}>Notes</div><div className="muted" style={{ fontSize: 13, lineHeight: 1.6 }}>{inv.notes}</div></div>}
+      {canWrite && inv.status !== 'paid' && (
+        <div className="col gap-8">
+          {isQuote && <button className="btn primary" style={{ justifyContent: 'center', padding: 12 }} onClick={() => act({ status: 'sent' }, 'Quotation accepted and converted to an invoice.')}><Check size={16} /> Accepted: convert to invoice</button>}
+          {inv.status === 'sent' && <button className="btn ghost" style={{ justifyContent: 'center', padding: 12 }} onClick={() => act({ status: 'overdue' }, 'Marked overdue.')}>Mark overdue</button>}
+          {!isQuote && <button className="btn primary" style={{ justifyContent: 'center', padding: 12 }} onClick={() => act({ status: 'paid' }, 'Marked as paid.')}><Check size={16} /> Mark as paid</button>}
+        </div>
+      )}
+    </Drawer>
+  );
+};

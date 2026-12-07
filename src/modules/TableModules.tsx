@@ -8,7 +8,8 @@ import {
 } from 'lucide-react';
 import { PageHeader, PanelHead, StatusBadge, Bar, KpiCard, Th } from '../components/ui';
 import { InfoTip } from '../components/InfoTip';
-import { adsb, inventory } from '../data/seed';
+import { adsb } from '../data/seed';
+import { AddPartDrawer, AddResourceDrawer, ResourceDetailDrawer, NewQuotationDrawer, InvoiceDetailDrawer, resourceStatus, invoiceBadge } from './MroDrawers';
 import { useStore } from '../context/store';
 import { useToast } from '../components/Toast';
 import { downloadCsv, printPdf } from '../lib/exports';
@@ -165,6 +166,9 @@ export const MelModule: React.FC = () => {
 /* ---------------- INVENTORY ---------------- */
 export const InventoryModule: React.FC = () => {
   const toast = useToast();
+  const { inventory, can } = useStore();
+  const [adding, setAdding] = useState(false);
+  const canWrite = can('inventory', 'write');
   const low = inventory.filter(i => i.qty < i.minQty);
 
   const exportInvCsv = () => {
@@ -205,7 +209,7 @@ export const InventoryModule: React.FC = () => {
     <div>
       <PageHeader eyebrow="MRO · Supply Chain" title="Inventory Management"
         sub="Parts, tools and consumables with stock and shelf-life alerts." info="inv.page"
-        actions={<><button className="btn ghost" onClick={exportInvCsv}><Download size={15} /> CSV</button><button className="btn ghost" onClick={exportInvPdf}><Download size={15} /> PDF</button><button className="btn primary" onClick={() => toast.push('Parts intake form is coming soon. Stock levels currently sync from the seed catalog.')}><Plus size={15} /> Add Part</button></>} />
+        actions={<><button className="btn ghost" onClick={exportInvCsv}><Download size={15} /> CSV</button><button className="btn ghost" onClick={exportInvPdf}><Download size={15} /> PDF</button><button className="btn primary" disabled={!canWrite} title={canWrite ? '' : 'You lack write access to Inventory'} onClick={() => setAdding(true)}><Plus size={15} /> Add Part</button></>} />
       {low.length > 0 && (
         <div className="panel panel-pad fade-up" style={{ borderLeft: '3px solid var(--red)', marginBottom: 16 }}>
           <div className="row gap-8 tred eyebrow"><AlertTriangle size={14} />{low.length} items below minimum stock<InfoTip k="inv.alert" size={13} /></div>
@@ -234,6 +238,7 @@ export const InventoryModule: React.FC = () => {
           </tbody>
         </table>
       </div>
+      {adding && <AddPartDrawer onClose={() => setAdding(false)} />}
     </div>
   );
 };
@@ -377,49 +382,45 @@ export const AmpModule: React.FC = () => {
 
 /* ---------------- TOOLS & MANUALS ---------------- */
 export const ToolsModule: React.FC = () => {
-  const toast = useToast();
-  const tools = [
-    { id: 'TL-001', name: 'Torque wrench 3/4"', cal: '2026-08-12', status: 'airworthy' as const, type: 'Tool' },
-    { id: 'TL-002', name: 'Borescope kit XL', cal: '2026-06-20', status: 'due-soon' as const, type: 'Tool' },
-    { id: 'TL-003', name: 'Hydraulic test rig', cal: '2026-05-28', status: 'overdue' as const, type: 'GSE' },
-    { id: 'MN-101', name: 'AMM Rev 42 — B737', cal: '—', status: 'airworthy' as const, type: 'Manual' },
-    { id: 'MN-102', name: 'IPC Rev 38 — A320', cal: '—', status: 'airworthy' as const, type: 'Manual' },
-    { id: 'TL-004', name: 'Jacking set 40T', cal: '2026-07-01', status: 'due-soon' as const, type: 'GSE' },
-  ];
+  const { resources, can } = useStore();
+  const [adding, setAdding] = useState(false);
+  const [sel, setSel] = useState<string | null>(null);
+  const canWrite = can('tools-manuals', 'write');
   return (
     <div>
       <PageHeader eyebrow="MRO · Resources" title="Tools & Manuals"
         sub="Calibration tracking, manuals and document control linked to job templates." info="tools.page"
-        actions={<button className="btn primary" onClick={() => toast.push('Adding tools & manuals is coming soon.')}><Plus size={15} /> Add Resource</button>} />
+        actions={<button className="btn primary" disabled={!canWrite} title={canWrite ? '' : 'You lack write access to Tools & Manuals'} onClick={() => setAdding(true)}><Plus size={15} /> Add Resource</button>} />
       <div className="panel fade-up">
         <table className="tbl">
           <thead><tr><Th info="tools.col.id">ID</Th><Th info="tools.col.name">Name</Th><Th info="tools.col.type">Type</Th><Th info="tools.col.cal">Calibration Due</Th><Th info="tools.col.status">Status</Th></tr></thead>
           <tbody>
-            {tools.map(t => (
-              <tr key={t.id}>
-                <td className="num hi">{t.id}</td><td>{t.name}</td>
-                <td><span className="badge muted"><FileText size={11} />{t.type}</span></td>
-                <td className="num muted">{t.cal}</td>
-                <td><StatusBadge status={t.status} label={t.status === 'airworthy' ? 'Serviceable' : t.status === 'due-soon' ? 'Cal Due' : 'Out of Cal'} /></td>
-              </tr>
-            ))}
+            {resources.map(t => {
+              const st = resourceStatus(t);
+              return (
+                <tr key={t.id} onClick={() => setSel(t.id)} tabIndex={0} onKeyDown={e => { if (e.key === 'Enter') setSel(t.id); }} style={{ cursor: 'pointer' }}>
+                  <td className="num hi">{t.id}</td><td>{t.name}</td>
+                  <td><span className="badge muted"><FileText size={11} />{t.type}</span></td>
+                  <td className="num muted">{t.calDue ?? '—'}</td>
+                  <td><StatusBadge status={st.status} label={st.label} /></td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
+      {adding && <AddResourceDrawer onClose={() => setAdding(false)} />}
+      {sel && <ResourceDetailDrawer id={sel} onClose={() => setSel(null)} />}
     </div>
   );
 };
 
 /* ---------------- SALES & INVOICE ---------------- */
 export const SalesModule: React.FC = () => {
-  const toast = useToast();
-  const invoices = [
-    { no: 'INV-26-0412', client: 'IslandHopper', amount: 48250, cur: 'USD', status: 'paid', date: '2026-05-20' },
-    { no: 'INV-26-0413', client: 'Tropic Wings', amount: 12900, cur: 'EUR', status: 'sent', date: '2026-05-24' },
-    { no: 'QUO-26-0088', client: 'Leeward Charter', amount: 76400, cur: 'USD', status: 'quote', date: '2026-05-28' },
-    { no: 'INV-26-0414', client: 'Caribbean Cargo', amount: 33100, cur: 'USD', status: 'overdue', date: '2026-04-30' },
-    { no: 'INV-26-0415', client: 'Antilles Gov', amount: 154000, cur: 'USD', status: 'paid', date: '2026-05-12' },
-  ];
+  const { invoices, can } = useStore();
+  const [adding, setAdding] = useState(false);
+  const [sel, setSel] = useState<string | null>(null);
+  const canWrite = can('sales', 'write');
   // Totals are kept per currency. Euros are never added into the dollar figure.
   const SYM: Record<string, string> = { USD: '$', EUR: '€', GBP: '£' };
   const fmtK = (n: number, cur: string) => `${SYM[cur] ?? cur + ' '}${(n / 1000).toFixed(1)}k`;
@@ -440,7 +441,7 @@ export const SalesModule: React.FC = () => {
     <div>
       <PageHeader eyebrow="MRO · Commercial" title="Sales & Invoice"
         sub="Quotations, part sales and billing with multi-currency support." info="sales.page"
-        actions={<button className="btn primary" onClick={() => toast.push('Quotation builder is coming soon.')}><Plus size={15} /> New Quotation</button>} />
+        actions={<button className="btn primary" disabled={!canWrite} title={canWrite ? '' : 'You lack write access to Sales'} onClick={() => setAdding(true)}><Plus size={15} /> New Quotation</button>} />
       <div className="grid kpi-grid" style={{ marginBottom: 16 }}>
         <KpiCard label="Revenue (Paid)" info="sales.kpi.paid" value={paidCard.value} sub={paidCard.sub} accent="var(--green)" icon={<Receipt size={18} />} />
         <KpiCard label="Outstanding" info="sales.kpi.outstanding" value={outCard.value} sub={outCard.sub} accent="var(--amber)" icon={<Receipt size={18} />} delay={60} />
@@ -451,16 +452,18 @@ export const SalesModule: React.FC = () => {
           <thead><tr><Th info="sales.col.doc">Document</Th><Th info="sales.col.client">Client</Th><Th info="sales.col.date">Date</Th><Th info="sales.col.amount">Amount</Th><Th info="sales.col.cur">Currency</Th><Th info="sales.col.status">Status</Th></tr></thead>
           <tbody>
             {invoices.map(i => (
-              <tr key={i.no}>
+              <tr key={i.id} onClick={() => setSel(i.id)} tabIndex={0} onKeyDown={e => { if (e.key === 'Enter') setSel(i.id); }} style={{ cursor: 'pointer' }}>
                 <td className="num hi">{i.no}</td><td>{i.client}</td><td className="num muted">{i.date}</td>
                 <td className="num" style={{ fontWeight: 600 }}>{i.amount.toLocaleString()}</td>
                 <td><span className="badge muted">{i.cur}</span></td>
-                <td><span className={`badge ${i.status === 'paid' ? 'ok' : i.status === 'overdue' ? 'crit' : i.status === 'quote' ? 'info' : 'warn'}`} style={{ textTransform: 'capitalize' }}>{i.status}</span></td>
+                <td><span className={`badge ${invoiceBadge(i.status)}`} style={{ textTransform: 'capitalize' }}>{i.status}</span></td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      {adding && <NewQuotationDrawer onClose={() => setAdding(false)} />}
+      {sel && <InvoiceDetailDrawer id={sel} onClose={() => setSel(null)} />}
     </div>
   );
 };

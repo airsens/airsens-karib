@@ -9,6 +9,7 @@ import { reliabilityInfo } from './reliability';
 import { workOrdersInfo } from './workorders';
 import { engineeringInfo } from './engineering';
 import { adminInfo } from './admin';
+import { formsInfo } from './forms';
 
 export type { InfoEntry };
 
@@ -27,4 +28,5 @@ export const INFO: Record<string, InfoEntry> = {
   ...workOrdersInfo,
   ...engineeringInfo,
   ...adminInfo,
+  ...formsInfo,
 };

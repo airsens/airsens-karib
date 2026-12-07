@@ -1,5 +1,7 @@
 import React, { useState, useMemo } from 'react';
-import { GitBranch, ShieldCheck, History, Upload, Plus, AlertTriangle, X, Check, Zap } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { GitBranch, ShieldCheck, History, Upload, Plus, AlertTriangle, X, Check, Zap, ClipboardCheck } from 'lucide-react';
+import { Drawer, Field, ErrorLine } from '../components/Drawer';
 import { PageHeader, PanelHead, StatusBadge, Bar, KpiCard, Th } from '../components/ui';
 import { InfoTip } from '../components/InfoTip';
 import { useStore } from '../context/store';
@@ -399,9 +401,53 @@ const F: React.FC<{ label: string; children: React.ReactNode; info?: string }> =
 );
 
 /* ---------------- AGEING AIRCRAFT ---------------- */
-export const AgeingModule: React.FC = () => {
-  const { aircraft } = useStore();
+const ScheduleInspectionDrawer: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+  const { aircraft, scheduleInspection } = useStore();
   const toast = useToast();
+  const [aircraftId, setAircraftId] = useState(() => aircraft[0]?.id ?? '');
+  const [programme, setProgramme] = useState('SSID');
+  const [title, setTitle] = useState('');
+  const [dueDate, setDueDate] = useState(() => { const d = new Date(); d.setDate(d.getDate() + 30); return d.toISOString().slice(0, 10); });
+  const [assignee, setAssignee] = useState('');
+  const [notes, setNotes] = useState('');
+  const [err, setErr] = useState('');
+  const save = () => {
+    if (!aircraftId) return setErr('Choose an aircraft.');
+    if (!title.trim()) return setErr('Describe the inspection.');
+    if (!dueDate) return setErr('Choose a due date.');
+    scheduleInspection({ aircraftId, programme, title: title.trim(), dueDate, assignee: assignee.trim(), notes: notes.trim() });
+    toast.push('Inspection scheduled. A work order was opened in Backlog.', 'success');
+    onClose();
+  };
+  return (
+    <Drawer title="Schedule Inspection" subtitle="Also opens a work order to track the job" icon={<ClipboardCheck size={20} className="tcyan" />} info="form.insp" onClose={onClose}>
+      <Field label="Aircraft" info="form.insp.aircraft">
+        <select className="select" value={aircraftId} onChange={e => setAircraftId(e.target.value)}>
+          {aircraft.map(a => <option key={a.id} value={a.id}>{a.registration} — {a.model} {a.variant}</option>)}
+        </select>
+      </Field>
+      <Field label="Programme" info="form.insp.prog">
+        <select className="select" value={programme} onChange={e => setProgramme(e.target.value)}>
+          <option value="SSID">SSID — Supplemental Structural Inspection</option><option value="ASIP">ASIP — Aircraft Structural Integrity Programme</option><option value="CPCP">CPCP — Corrosion Prevention & Control</option><option value="WFD">WFD — Widespread Fatigue Damage assessment</option><option value="RAP">RAP — Repair Assessment Programme</option><option value="Part-26">FAR 26 / EASA Part-26 compliance</option>
+        </select>
+      </Field>
+      <Field label="Inspection" info="form.insp.title"><input className="input" placeholder="e.g. Rear pressure bulkhead detailed inspection" value={title} onChange={e => setTitle(e.target.value)} /></Field>
+      <div className="grid-2col" style={{ gap: 12 }}>
+        <Field label="Due date" info="form.insp.due"><input className="input" type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} /></Field>
+        <Field label="Assigned to" info="form.insp.assignee"><input className="input" placeholder="Engineer name" value={assignee} onChange={e => setAssignee(e.target.value)} /></Field>
+      </div>
+      <Field label="Notes (optional)" info="form.insp.notes"><textarea className="input" rows={3} value={notes} onChange={e => setNotes(e.target.value)} /></Field>
+      <ErrorLine msg={err} />
+      <button className="btn primary" style={{ width: '100%', justifyContent: 'center', padding: 12 }} onClick={save}><Check size={16} /> Schedule Inspection</button>
+    </Drawer>
+  );
+};
+
+export const AgeingModule: React.FC = () => {
+  const { aircraft, inspections, workOrders, can } = useStore();
+  const navigate = useNavigate();
+  const [scheduling, setScheduling] = useState(false);
+  const canWrite = can('ageing', 'write');
   const aged = aircraft.map(a => ({ ...a, age: new Date().getFullYear() - a.yearOfMfg })).sort((a, b) => b.age - a.age);
   const programs = [
     {
@@ -453,12 +499,43 @@ export const AgeingModule: React.FC = () => {
     <div>
       <PageHeader eyebrow="Engineering · Compliance" title="Ageing Aircraft & Structural Integrity"
         sub="SSID · ASIP · CPCP · FAR 26 / EASA Part-26 compliance per AMC 20-20 & ICAO requirements." info="age.page"
-        actions={<button className="btn primary" onClick={() => toast.push('Ageing-inspection scheduling is coming soon. Create a Work Order to track it now.')}><Plus size={15} /> Schedule Inspection</button>} />
+        actions={<button className="btn primary" disabled={!canWrite} title={canWrite ? '' : 'You lack write access to Ageing Aircraft'} onClick={() => setScheduling(true)}><Plus size={15} /> Schedule Inspection</button>} />
+      {scheduling && <ScheduleInspectionDrawer onClose={() => setScheduling(false)} />}
       <div className="grid kpi-grid" style={{ marginBottom: 16 }}>
         <KpiCard label="Oldest Airframe" info="age.kpi.oldest" value={`${aged[0]?.age ?? 0} yrs`} sub={aged[0]?.registration} accent="var(--amber)" icon={<History size={18} />} />
         <KpiCard label="Avg Fleet Age" info="age.kpi.avg" value={`${aged.length ? (aged.reduce((s, a) => s + a.age, 0) / aged.length).toFixed(1) : 0} yrs`} sub="Across fleet" accent="var(--cyan)" icon={<History size={18} />} delay={60} />
         <KpiCard label="Over 15 yrs" info="age.kpi.over15" value={aged.filter(a => a.age > 15).length} sub="Enhanced WFD programme" accent="var(--red)" icon={<AlertTriangle size={18} />} delay={120} />
         <KpiCard label="Active Programmes" info="age.kpi.programs" value={programs.length} sub="Structural compliance" accent="var(--green)" icon={<ShieldCheck size={18} />} delay={180} />
+      </div>
+
+      {/* Scheduled inspections: each one is tracked by a work order */}
+      <div className="panel fade-up" style={{ marginBottom: 14 }}>
+        <PanelHead title="Scheduled Inspections" info="age.scheduled" icon={<ClipboardCheck size={15} className="tcyan" />}
+          right={<span className="badge muted">{inspections.length}</span>} />
+        {inspections.length === 0
+          ? <div className="muted" style={{ padding: '18px 20px', fontSize: 12.5 }}>No inspections scheduled yet. Press Schedule Inspection to add one. It also opens a work order so the job is tracked.</div>
+          : <table className="tbl">
+              <thead><tr><th>Aircraft</th><th>Programme</th><th>Inspection</th><th>Due</th><th>Assigned to</th><th>Work order</th><th>Status</th></tr></thead>
+              <tbody>
+                {inspections.map(n => {
+                  const ac = aircraft.find(a => a.id === n.aircraftId);
+                  const wo = workOrders.find(w => w.id === n.woId);
+                  const done = wo?.state === 'closed';
+                  const late = !done && new Date(n.dueDate).getTime() < Date.now() - 864e5;
+                  return (
+                    <tr key={n.id} onClick={() => navigate('/work-orders')} style={{ cursor: 'pointer' }} title="Open the Work Orders board">
+                      <td className="num hi">{ac?.registration ?? n.aircraftId}</td>
+                      <td><span className="badge muted">{n.programme}</span></td>
+                      <td>{n.title}</td>
+                      <td className="num muted">{n.dueDate}</td>
+                      <td>{n.assignee || 'Unassigned'}</td>
+                      <td className="num tcyan">{wo?.wo ?? '—'}</td>
+                      <td>{done ? <span className="badge ok">Completed</span> : late ? <span className="badge crit">Overdue</span> : <span className="badge warn">{wo?.state === 'in-progress' ? 'In progress' : 'Scheduled'}</span>}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>}
       </div>
 
       {/* Compliance programmes — full detail */}

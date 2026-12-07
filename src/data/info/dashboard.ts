@@ -39,7 +39,7 @@ export const dashboardInfo: Record<string, InfoEntry> = {
     what: 'Parts in your stores where you have less on the shelf than the minimum you decided to keep.',
     see: 'How many part lines are running short. These are the ones you need to re-order.',
     how: 'For each part in Inventory, AirSENS compares the quantity on hand with the minimum quantity. If it is below the minimum, it is counted here.',
-    note: 'For now Inventory runs on a sample parts list, so this number will not move until parts intake is switched on.',
+    note: 'It counts the same parts list as the Inventory page, so a part added there, or a quantity that changes, moves this number.',
   },
   'dash.kpi.adsb': {
     title: 'AD / SB Open',

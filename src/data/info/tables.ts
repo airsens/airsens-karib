@@ -152,8 +152,8 @@ export const tablesInfo: Record<string, InfoEntry> = {
     title: 'Inventory Management',
     what: 'Your parts store on one screen: what you have, where it sits, what it costs and whether you are running low.',
     see: 'A table of parts. The CSV and PDF buttons export it. A red banner at the top appears when some parts are below their minimum.',
-    how: 'Each row comes from the parts catalogue inside AirSENS.',
-    note: 'For now the parts list is a sample catalogue. Add Part will work when parts intake is switched on.',
+    how: 'Each row comes from the parts list saved in AirSENS. Add Part puts a new line into that list at once, and the Command Deck Low Stock number, the search box and the bell all use the same list.',
+    note: 'The list starts with a sample set of parts. Anything you add is saved in this browser.',
   },
   'inv.alert': {
     title: 'Below minimum stock',
@@ -333,9 +333,9 @@ export const tablesInfo: Record<string, InfoEntry> = {
   'tools.page': {
     title: 'Tools & Manuals',
     what: 'A register of the tools, ground equipment and manuals you use for maintenance. Tools must be checked against a standard (calibrated) on a schedule, or the work they do cannot be trusted.',
-    see: 'A table with one row per item. Add Resource is coming soon.',
-    how: 'Each row comes from the resource list inside AirSENS.',
-    note: SAMPLE,
+    see: 'A table with one row per item. Click any row to open its full details on the right. Add Resource adds a new tool, equipment item or manual.',
+    how: 'Each row comes from the resource list saved in AirSENS. The status is worked out from the calibration date, so it changes by itself as the date gets closer.',
+    note: 'The list starts with a sample set. Anything you add is saved in this browser.',
   },
   'tools.col.id': {
     title: 'ID',
@@ -365,16 +365,16 @@ export const tablesInfo: Record<string, InfoEntry> = {
     title: 'Status',
     what: 'Whether the item is safe to use.',
     see: 'Serviceable (green) means fine to use. Cal Due (amber) means a calibration is coming up. Out of Cal (red) means it is overdue and must not be used.',
-    how: 'The status is written into the sample list. It is not worked out from the date yet.',
+    how: 'Worked out from the calibration date. More than 30 days away is Serviceable. 30 days or fewer is Cal Due. A date in the past is Out of Cal. Manuals are always Serviceable.',
   },
 
   /* ================= Sales ================= */
   'sales.page': {
     title: 'Sales & Invoice',
     what: 'Your money page for the MRO side of the business: quotations you have sent, invoices, and what clients still owe.',
-    see: 'Three number cards and a table of documents. New Quotation is coming soon.',
-    how: 'Each row comes from the documents list inside AirSENS.',
-    note: SAMPLE,
+    see: 'Three number cards and a table of documents. Click any row to open the full document on the right. New Quotation creates a new quote.',
+    how: 'Each row comes from the documents saved in AirSENS. The number cards add up the documents by status, one currency at a time. A quote can be accepted into an invoice, and an invoice can be marked paid or overdue, from its side panel.',
+    note: 'The list starts with a sample set. Anything you add is saved in this browser.',
   },
   'sales.kpi.paid': {
     title: 'Revenue (Paid)',

@@ -220,3 +220,49 @@ export interface Defect {
   reportedBy?: string;
   closedDate?: string | null;
 }
+
+// ---- Tools, GSE and manuals (Tools & Manuals page) ----
+export interface Resource {
+  id: string;                    // TL-005, MN-103 ...
+  name: string;
+  type: 'Tool' | 'GSE' | 'Manual';
+  serial: string;
+  location: string;
+  calDue: string | null;         // next calibration due date (ISO); null for manuals
+  calIntervalDays: number;       // how often it must be calibrated
+  lastCalDate: string | null;
+  revision: string;              // manuals: revision / issue
+  notes: string;
+  addedBy: string;
+  addedDate: string;
+}
+
+// ---- Quotations and invoices (Sales & Invoice page) ----
+export interface InvoiceLine { description: string; qty: number; unitPrice: number; }
+export interface Invoice {
+  id: string;
+  no: string;                    // QUO-26-0089, INV-26-0416 ...
+  client: string;
+  status: 'quote' | 'sent' | 'paid' | 'overdue';
+  cur: 'USD' | 'EUR' | 'GBP';
+  date: string;                  // issue date
+  validUntil: string | null;     // quotes: valid until / invoices: payment due
+  lines: InvoiceLine[];
+  amount: number;                // total of the lines
+  notes: string;
+  createdBy: string;
+}
+
+// ---- Scheduled structural inspections (Ageing page) ----
+export interface Inspection {
+  id: string;
+  aircraftId: string;
+  programme: string;             // SSID, ASIP, CPCP, WFD, RAP ...
+  title: string;
+  dueDate: string;
+  assignee: string;
+  notes: string;
+  woId: string;                  // the work order created to track it
+  createdBy: string;
+  createdDate: string;
+}

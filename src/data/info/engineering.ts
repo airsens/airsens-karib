@@ -235,7 +235,7 @@ export const engineeringInfo: Record<string, InfoEntry> = {
     title: 'Ageing Aircraft & Structural Integrity',
     what: 'The older an aircraft gets, the more the rules ask of you. This page shows how old your aircraft are and which structural safety programmes apply to them.',
     see: 'Four number cards, a list of the programmes, a bar chart of your oldest aircraft, and a table of which programme starts at which age.',
-    how: 'An aircraft\'s age is this year minus its year of manufacture. Everything else on the page is counted from that.',
+    how: 'An aircraft\'s age is this year minus its year of manufacture. Everything else on the page is counted from that. Schedule Inspection saves a planned inspection and opens a work order for it.',
     note: 'The programme descriptions and the age thresholds are written into the app as a guide. They are not pulled from the regulations live.',
   },
   'age.kpi.oldest': {

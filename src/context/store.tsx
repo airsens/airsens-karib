@@ -6,13 +6,14 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import type {
   Aircraft, Engine, FlightLog, Defect, MELItem, User, WorkOrder,
-  Component, AuditEntry, Organization,
+  Component, AuditEntry, Organization, InventoryItem, Resource, Invoice, Inspection,
 } from '../data/types';
 import {
   aircraft as seedAircraft, engines as seedEngines, flightLogs as seedFlights,
   defects as seedDefects, mel as seedMel, workOrders as seedWO,
-  components as seedComponents, seedUsers, organizations as seedOrgs,
+  components as seedComponents, seedUsers, organizations as seedOrgs, inventory as seedInventory,
 } from '../data/seed';
+import { seedResources, seedInvoices } from '../data/seedExtra';
 
 const KEY = 'airsens.state.v1';
 const SESSION = 'airsens.session.v1';
@@ -30,6 +31,10 @@ interface State {
   users: User[];
   organizations: Organization[];
   audit: AuditEntry[];
+  inventory: InventoryItem[];
+  resources: Resource[];
+  invoices: Invoice[];
+  inspections: Inspection[];
 }
 
 function freshState(): State {
@@ -44,6 +49,10 @@ function freshState(): State {
     users: structuredClone(seedUsers),
     organizations: structuredClone(seedOrgs),
     audit: [],
+    inventory: structuredClone(seedInventory),
+    resources: structuredClone(seedResources),
+    invoices: structuredClone(seedInvoices),
+    inspections: [],
   };
 }
 
@@ -90,6 +99,13 @@ interface Store extends State {
   closeDefect: (id: string) => void;
   createWorkOrder: (wo: { aircraftId: string; title: string; type: WorkOrder['type']; priority: WorkOrder['priority']; manHoursEst: number; assignee: string; zone: string; dueDate: string }) => void;
   moveWorkOrder: (id: string, to: WorkOrder['state']) => void;
+  updateWorkOrder: (id: string, patch: Partial<WorkOrder>) => void;
+  addPart: (p: Omit<InventoryItem, 'id'>) => { ok: boolean; error?: string };
+  addResource: (r: Omit<Resource, 'id' | 'addedBy' | 'addedDate'>) => string;
+  updateResource: (id: string, patch: Partial<Resource>) => void;
+  addInvoice: (i: Omit<Invoice, 'id' | 'no' | 'createdBy' | 'amount'>) => string;
+  updateInvoice: (id: string, patch: Partial<Invoice>) => void;
+  scheduleInspection: (i: { aircraftId: string; programme: string; title: string; dueDate: string; assignee: string; notes: string }) => string;
   addUser: (u: Omit<User, 'id' | 'createdAt'>) => void;
   updateUser: (id: string, patch: Partial<User>) => void;
   removeUser: (id: string) => void;
@@ -326,6 +342,89 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }) }));
   };
 
+  const updateWorkOrder: Store['updateWorkOrder'] = (id, patch) => {
+    setState(s => ({ ...s, workOrders: s.workOrders.map(w => {
+      if (w.id !== id) return w;
+      const next = { ...w, ...patch };
+      next.tasksDone = Math.max(0, Math.min(next.tasksDone, next.tasks));
+      next.manHoursActual = Math.max(0, +(+next.manHoursActual).toFixed(1));
+      return next;
+    }) }));
+    audit('Updated work order', id);
+  };
+
+  const addPart: Store['addPart'] = (p) => {
+    const pn = p.pn.trim();
+    if (state.inventory.some(i => i.pn.toLowerCase() === pn.toLowerCase())) {
+      return { ok: false, error: `Part number ${pn} is already in Inventory.` };
+    }
+    const item: InventoryItem = { ...p, pn, id: `INV${Date.now()}` };
+    setState(s => ({ ...s, inventory: [item, ...s.inventory] }));
+    audit('Added part', `${pn} · ${p.description} · qty ${p.qty}`);
+    return { ok: true };
+  };
+
+  const addResource: Store['addResource'] = (r) => {
+    const prefix = r.type === 'Manual' ? 'MN' : 'TL';
+    const nums = state.resources.filter(x => x.id.startsWith(prefix + '-')).map(x => parseInt(x.id.slice(3), 10)).filter(n => !isNaN(n));
+    const id = `${prefix}-${String((nums.length ? Math.max(...nums) : (prefix === 'MN' ? 100 : 0)) + 1).padStart(3, '0')}`;
+    const res: Resource = { ...r, id, addedBy: currentUser?.name ?? 'Unknown', addedDate: new Date().toISOString().slice(0, 10) };
+    setState(s => ({ ...s, resources: [...s.resources, res] }));
+    audit('Added resource', `${id} · ${r.name} · ${r.type}`);
+    return id;
+  };
+  const updateResource: Store['updateResource'] = (id, patch) => {
+    setState(s => ({ ...s, resources: s.resources.map(x => x.id === id ? { ...x, ...patch } : x) }));
+    audit('Updated resource', id);
+  };
+
+  const nextDocNo = (invoices: Invoice[], prefix: 'QUO' | 'INV') => {
+    const yy = new Date().getFullYear().toString().slice(-2);
+    const nums = invoices.filter(i => i.no.startsWith(prefix + '-')).map(i => parseInt(i.no.split('-')[2], 10)).filter(n => !isNaN(n));
+    return `${prefix}-${yy}-${String((nums.length ? Math.max(...nums) : 0) + 1).padStart(4, '0')}`;
+  };
+  const addInvoice: Store['addInvoice'] = (i) => {
+    const no = nextDocNo(state.invoices, i.status === 'quote' ? 'QUO' : 'INV');
+    const amount = +i.lines.reduce((s, l) => s + l.qty * l.unitPrice, 0).toFixed(2);
+    const inv: Invoice = { ...i, id: `INV${Date.now()}`, no, amount, createdBy: currentUser?.name ?? 'Unknown' };
+    setState(s => ({ ...s, invoices: [inv, ...s.invoices] }));
+    audit('Created ' + (i.status === 'quote' ? 'quotation' : 'invoice'), `${no} · ${i.client} · ${i.cur} ${amount}`);
+    return no;
+  };
+  const updateInvoice: Store['updateInvoice'] = (id, patch) => {
+    setState(s => {
+      const cur = s.invoices.find(x => x.id === id);
+      if (!cur) return s;
+      const next = { ...cur, ...patch };
+      // converting a quotation into an invoice gives it a fresh INV number
+      if (cur.status === 'quote' && next.status !== 'quote' && next.no.startsWith('QUO-')) next.no = nextDocNo(s.invoices, 'INV');
+      return { ...s, invoices: s.invoices.map(x => x.id === id ? next : x) };
+    });
+    audit('Updated invoice', id);
+  };
+
+  const scheduleInspection: Store['scheduleInspection'] = (i) => {
+    const woId = `WO${Date.now()}`;
+    const ac = state.aircraft.find(a => a.id === i.aircraftId);
+    setState(s => {
+      const wo: WorkOrder = {
+        id: woId,
+        wo: `WO-26-${String(1000 + s.workOrders.length + 1)}`,
+        title: `[INSP] ${i.programme}: ${i.title}${ac ? ` — ${ac.registration}` : ''}`,
+        aircraftId: i.aircraftId, type: 'scheduled', priority: 'med', state: 'backlog',
+        manHoursEst: 8, manHoursActual: 0, assignee: i.assignee || 'Unassigned', zone: 'Structure',
+        openedDate: new Date().toISOString().slice(0, 10), dueDate: i.dueDate, tasks: 1, tasksDone: 0,
+      };
+      const insp: Inspection = {
+        id: `INSP${Date.now()}`, ...i, woId, createdBy: currentUserRef.current?.name ?? 'Unknown',
+        createdDate: new Date().toISOString().slice(0, 10),
+      };
+      return { ...s, workOrders: [wo, ...s.workOrders], inspections: [insp, ...s.inspections] };
+    });
+    audit('Scheduled inspection', `${i.programme} · ${i.aircraftId} · due ${i.dueDate}`);
+    return woId;
+  };
+
   const addUser: Store['addUser'] = (u) => {
     const user: User = { ...u, id: `U-${Date.now()}`, createdAt: new Date().toISOString().slice(0, 10) };
     setState(s => ({ ...s, users: [...s.users, user] }));
@@ -365,7 +464,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     ...state,
     users: scopedUsers,   // org-scoped — superadmins see all, org-admins see own org only
     currentUser, login, logout, can,
-    logFlight, raiseDefect, closeDefect, createWorkOrder, moveWorkOrder,
+    logFlight, raiseDefect, closeDefect, createWorkOrder, moveWorkOrder, updateWorkOrder,
+    addPart, addResource, updateResource, addInvoice, updateInvoice, scheduleInspection,
     addUser, updateUser, removeUser,
     addOrganization, updateOrganization, removeOrganization,
     resetData,

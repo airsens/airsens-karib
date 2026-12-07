@@ -9,7 +9,6 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/store';
 import type { ModuleKey } from '../data/types';
-import { inventory as seedInventory } from '../data/seed';
 import { InfoTip } from './InfoTip';
 
 const NAV: { group: string; items: { to: string; label: string; icon: React.ReactNode; mod: ModuleKey }[] }[] = [
@@ -58,7 +57,7 @@ const ROLE_LABEL: Record<string, string> = {
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const loc      = useLocation();
   const navigate = useNavigate();
-  const { currentUser, logout, can, aircraft, workOrders, components, defects, users } = useStore();
+  const { currentUser, logout, can, aircraft, workOrders, components, defects, users, inventory } = useStore();
   const isAdmin  = currentUser?.role === 'superadmin' || currentUser?.role === 'org-admin';
 
   const allItems = [...NAV.flatMap(g => g.items), { to: '/admin', label: 'Admin Panel', mod: 'admin' as ModuleKey }];
@@ -98,12 +97,12 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       if (d.description.toLowerCase().includes(q) || d.ata.includes(q) || (d.melRef ?? '').toLowerCase().includes(q) || (d.reportedBy ?? '').toLowerCase().includes(q))
         out.push({ type: 'Defect', label: d.description, sub: `ATA ${d.ata}${d.melCategory ? ` · MEL Cat ${d.melCategory}` : ''} · ${d.status}`, to: '/mel', id: d.id, badge: d.melCategory === 'A' ? '🔴 Cat A' : d.melCategory === 'B' ? '🟠 Cat B' : '' });
     });
-    seedInventory.forEach(i => {
+    inventory.forEach(i => {
       if (i.pn.toLowerCase().includes(q) || i.description.toLowerCase().includes(q))
         out.push({ type: 'Part', label: i.description, sub: `P/N ${i.pn} · Qty: ${i.qty} · ${i.location}`, to: '/inventory', badge: i.qty < i.minQty ? '🟠 Low Stock' : '' });
     });
     return out.slice(0, 10);
-  }, [query, aircraft, workOrders, components, defects]);
+  }, [query, aircraft, workOrders, components, defects, inventory]);
 
   const openSearch = () => {
     if (searchBtnRef.current) {
@@ -143,7 +142,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       list.push({ icon: <Clock size={14} />, title: `${a.registration} check due soon`, sub: `${a.nextCheck.type} · ${a.nextCheck.dueDate}`, to: '/fleet-planning', tone: 'var(--amber)' }));
 
     // Low stock parts
-    seedInventory.filter(i => i.qty < i.minQty).forEach(i =>
+    inventory.filter(i => i.qty < i.minQty).forEach(i =>
       list.push({ icon: <PackageX size={14} />, title: `Low stock: ${i.description}`, sub: `${i.qty} on hand · min ${i.minQty}`, to: '/inventory', tone: 'var(--amber)' }));
 
     // Licence expiry alerts — within 30 days

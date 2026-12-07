@@ -7,7 +7,7 @@ import {
 import { Plane, Wrench, AlertTriangle, Package, TrendingUp, Activity, ArrowUpRight } from 'lucide-react';
 import { KpiCard, PageHeader, StatusBadge, PanelHead, Th } from '../components/ui';
 import { useStore } from '../context/store';
-import { inventory as seedInventory, adsb as seedAdsb } from '../data/seed';
+import { adsb as seedAdsb } from '../data/seed';
 
 const tooltipStyle = {
   background: 'var(--bg-elevated)', border: '1px solid var(--line-bright)',
@@ -16,7 +16,7 @@ const tooltipStyle = {
 
 export const Dashboard: React.FC = () => {
   const nav = useNavigate();
-  const { aircraft, workOrders, flightLogs, defects } = useStore();
+  const { aircraft, workOrders, flightLogs, defects, inventory } = useStore();
 
   const KPI = {
     fleetSize: aircraft.length,
@@ -26,7 +26,7 @@ export const Dashboard: React.FC = () => {
     overdue: aircraft.filter(a => a.status === 'overdue').length,
     openWO: workOrders.filter(w => w.state !== 'closed').length,
     openDefects: defects.filter(d => d.status !== 'closed').length,
-    lowStock: seedInventory.filter(i => i.qty < i.minQty).length,
+    lowStock: inventory.filter(i => i.qty < i.minQty).length,
     adsbOpen: seedAdsb.filter(a => a.status !== 'complied' && a.status !== 'n/a').length,
   };
 

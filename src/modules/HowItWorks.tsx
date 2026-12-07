@@ -81,13 +81,13 @@ const SCREENS: Record<string, ScreenSection> = {
       "A bar chart called Work Order Pipeline, with one bar for each stage of your maintenance jobs",
     ],
     howDerived:
-      "Nothing on this page is typed in by hand. The numbers are counted from the records already in AirSENS. Log a flight and the utilisation chart updates. Raise a safety-critical defect and the AOG count goes up. Move a work order and the pipeline changes. The exceptions for now are Low Stock Items and AD / SB Open, which count from sample lists built into the app.",
+      "Nothing on this page is typed in by hand. The numbers are counted from the records already in AirSENS. Log a flight and the utilisation chart updates. Raise a safety-critical defect and the AOG count goes up. Move a work order and the pipeline changes. The one exception for now is AD / SB Open, which counts from a sample list built into the app. Low Stock Items counts the same parts list as the Inventory page.",
     infotips: [
       { label: 'Fleet Size', tip: "How many aircraft are on your register. The small line under it says how many of them are Airworthy right now." },
       { label: 'Aircraft on Ground (AOG)', tip: "Aircraft that cannot fly until something is fixed. An aircraft becomes AOG when a safety-critical defect (MEL Category A) is raised, and comes off AOG when the last open Category A defect is closed. Zero is what you want. Anything above zero shows in red." },
       { label: 'Open Work Orders', tip: "Every maintenance job that is not Closed, so Backlog, Planned, In Progress and QA all count. The small line says how many carry AOG priority." },
       { label: 'Open Defects', tip: "Faults that have been raised and not yet closed. The small line is how many of them were rated Critical when they were raised. A defect is closed with the Rectify button on the MEL page." },
-      { label: 'Low Stock Items', tip: "Parts where the quantity on the shelf is below the minimum you set. These are the ones to re-order. It uses the sample parts list for now." },
+      { label: 'Low Stock Items', tip: "Parts where the quantity on the shelf is below the minimum you set. These are the ones to re-order. It counts the same parts list as the Inventory page, so adding a part or changing a quantity moves it." },
       { label: 'AD / SB Open', tip: "Airworthiness Directives and Service Bulletins that are not marked Complied or N/A. Open and In-work notices both count. It uses the sample list for now." },
       { label: 'Fleet Utilization chart', tip: "A line chart of block hours flown per day by the whole fleet, for the latest 30 days that have flights in them. A day with no logged flights is simply not shown. Hover over a point for the exact figure." },
       { label: 'Fleet Status ring', tip: "Green is Airworthy, amber is Due Soon, orange is Overdue and red is AOG, with the number of aircraft in each. A group with no aircraft is left out of the ring." },
@@ -365,7 +365,7 @@ const SCREENS: Record<string, ScreenSection> = {
       "A New Work Order button, and CSV and PDF buttons that export the jobs that are not closed",
     ],
     howDerived:
-      "If your login is allowed to edit work orders, you can drag a card from one column to the next. The stage changes at once and the Command Deck pipeline updates. New jobs start in Backlog. AirSENS also creates jobs itself: when a maintenance task on an aircraft falls below 15% remaining after a flight is logged, it adds a Backlog job starting with [AUTO]. The progress bar is tasks done divided by total tasks, and dragging a job to Closed marks all its tasks done.",
+      "Click any card to open the full job on the right: the aircraft and its status, dates and days left, task and hour progress, who has it, and the open defects on that aircraft. If your login is allowed to edit work orders, you can also drag a card from one column to the next, or use the buttons in that panel to move it, tick off a task, log hours or change who has it. The stage changes at once and the Command Deck pipeline updates. New jobs start in Backlog. AirSENS also creates jobs itself: when a maintenance task on an aircraft falls below 15% remaining after a flight is logged, it adds a Backlog job starting with [AUTO]. The progress bar is tasks done divided by total tasks, and dragging a job to Closed marks all its tasks done.",
     infotips: [
       { label: 'Backlog', tip: "Jobs raised but not yet scheduled. A long backlog means work is piling up faster than you plan it." },
       { label: 'Planned', tip: "Jobs that have a plan, such as people, parts or a slot in the hangar, but have not started." },
@@ -391,7 +391,7 @@ const SCREENS: Record<string, ScreenSection> = {
       "CSV and PDF export buttons",
     ],
     howDerived:
-      "For now the parts list is a sample catalogue built into the app, so quantities do not change when work is done, and Add Part only shows a coming soon message. Status is worked out by comparing Qty with Min for each part: below the minimum is Reorder, otherwise In Stock.",
+      "The parts list starts with a sample catalogue. Add Part adds a new line to it at once (a part number already in the list is refused), and the Command Deck Low Stock number, the search box and the bell all use the same list. Quantities do not change by themselves when work is done. Status is worked out by comparing Qty with Min for each part: below the minimum is Reorder, otherwise In Stock.",
     infotips: [
       { label: 'Part No.', tip: "The manufacturer's code for the part. It is what you use to order or identify it." },
       { label: 'Category', tip: "The kind of stock: Consumable (used up), Rotable (repaired and reused), Tooling or Chemical." },
@@ -411,10 +411,10 @@ const SCREENS: Record<string, ScreenSection> = {
       "A register of the tools, ground equipment and manuals you use for maintenance. Tools must be checked against a standard (calibrated) on a schedule, or the work done with them cannot be trusted.",
     whatYouSee: [
       "A table with ID, Name, Type, Calibration Due and Status",
-      "An Add Resource button that shows a coming soon message for now",
+      "An Add Resource button, and every row can be clicked to open its full details on the right",
     ],
     howDerived:
-      "For now this page runs on a sample list built into the app. The Status of each item is written into that list. It is not worked out from the calibration date yet. Document upload and version tracking are not in the app yet.",
+      "The list starts with a sample set. Add Resource adds a tool, equipment item or manual with the next free number. The Status is worked out from the calibration date: more than 30 days away is Serviceable, 30 days or fewer is Cal Due, and a date in the past is Out of Cal. Manuals are always Serviceable. In a tool's panel, Record calibration done today restarts its clock. Document upload and version tracking are not in the app yet.",
     infotips: [
       { label: 'ID', tip: "Your own reference for the item. TL is a tool or equipment and MN is a manual." },
       { label: 'Type', tip: "Tool is a hand or test tool. GSE is Ground Support Equipment, the bigger gear such as jacks and test rigs. Manual is a technical document." },
@@ -432,10 +432,10 @@ const SCREENS: Record<string, ScreenSection> = {
     whatYouSee: [
       "Three number cards: Revenue (Paid), Outstanding and Open Quotes",
       "A table with Document, Client, Date, Amount, Currency and Status",
-      "A New Quotation button that shows a coming soon message for now",
+      "A New Quotation button, and every row can be clicked to open the full document on the right",
     ],
     howDerived:
-      "For now this page runs on a sample list of documents built into the app. Revenue (Paid) adds up the documents marked Paid. Outstanding adds up those marked Sent or Overdue. Open Quotes counts the documents marked Quote. Totals are kept one currency at a time. The big figure is in dollars and any euro total is shown separately beneath it, because AirSENS holds no exchange rate.",
+      "The list starts with a sample set. New Quotation creates a quote with the next QUO number from the client, currency, dates and line items you enter, and its total is quantity times unit price added up. In a document's panel, Accepted turns a quote into an invoice with a new INV number, and an invoice can be marked paid or overdue. Revenue (Paid) adds up the documents marked Paid. Outstanding adds up those marked Sent or Overdue. Open Quotes counts the documents marked Quote. Totals are kept one currency at a time. The big figure is in dollars and any euro total is shown separately beneath it, because AirSENS holds no exchange rate.",
     infotips: [
       { label: 'Document', tip: "The document number. INV is an invoice and QUO is a quotation." },
       { label: 'Currency', tip: "USD is US dollars. EUR is euros." },
@@ -516,10 +516,10 @@ const SCREENS: Record<string, ScreenSection> = {
       "A list of six programmes: SSID, ASIP, CPCP, FAR 26 / EASA Part-26, WFD Assessment and RAP, each with its regulation reference, a status and how many of your aircraft it applies to",
       "A Fleet by Age bar chart of your eight oldest aircraft",
       "A Programme Requirements by Age list (8, 10, 12, 15 and 20 years)",
-      "A Schedule Inspection button that shows a coming soon message for now",
+      "A Schedule Inspections list and a Schedule Inspection button that saves a planned inspection and opens a work order for it",
     ],
     howDerived:
-      "An aircraft's age is this year minus its year of manufacture. The aircraft count for each programme is worked out from that age: SSID for aircraft over 12 years, ASIP and RAP over 10, CPCP over 8, WFD over 15, and FAR 26 / EASA Part-26 for every aircraft. The status is worked out too: WFD turns red as Attention Required when any aircraft is over 15, FAR 26 is shown as Mandatory and the rest as Active. The programme descriptions and age thresholds are written into the app as a guide, not pulled from the regulations live.",
+      "An aircraft's age is this year minus its year of manufacture. The aircraft count for each programme is worked out from that age: SSID for aircraft over 12 years, ASIP and RAP over 10, CPCP over 8, WFD over 15, and FAR 26 / EASA Part-26 for every aircraft. The status is worked out too: WFD turns red as Attention Required when any aircraft is over 15, FAR 26 is shown as Mandatory and the rest as Active. The programme descriptions and age thresholds are written into the app as a guide, not pulled from the regulations live. Schedule Inspection saves an inspection for one aircraft and opens a Backlog work order to track it. In the Scheduled Inspections list the status follows that work order: Completed once it is Closed, Overdue when the due date has passed.",
     infotips: [
       { label: 'SSID', tip: "Supplemental Structural Inspection Document. Inspections to find fatigue damage in ageing structure before it becomes critical." },
       { label: 'ASIP', tip: "Aircraft Structural Integrity Programme. The overall programme for managing the structural health of each airframe across its life." },

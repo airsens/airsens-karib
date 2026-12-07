@@ -6,7 +6,7 @@ export const workOrdersInfo: Record<string, InfoEntry> = {
     title: 'Work Orders',
     what: 'A work order is one maintenance job, for example replacing a pump. This page shows all your jobs as cards on a board. Each column is a stage, from not started to finished.',
     see: 'Five columns from left to right: Backlog, Planned, In Progress, QA / Sign-off and Closed. If your login is allowed to edit work orders, you can drag a card from one column to the next as the job moves along.',
-    how: 'The cards come from the work orders saved in AirSENS. Drag a card and its stage changes at once, and the Command Deck pipeline chart updates too. The CSV and PDF buttons export the jobs that are not closed.',
+    how: 'The cards come from the work orders saved in AirSENS. Drag a card and its stage changes at once, and the Command Deck pipeline chart updates too. The CSV and PDF buttons export the jobs that are not closed. Click any card to open the full job on the right.',
   },
   'wo.card': {
     title: 'How to read a job card',
