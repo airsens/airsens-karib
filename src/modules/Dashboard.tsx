@@ -23,6 +23,7 @@ export const Dashboard: React.FC = () => {
     airworthy: aircraft.filter(a => a.status === 'airworthy').length,
     aog: aircraft.filter(a => a.status === 'aog').length,
     dueSoon: aircraft.filter(a => a.status === 'due-soon').length,
+    overdue: aircraft.filter(a => a.status === 'overdue').length,
     openWO: workOrders.filter(w => w.state !== 'closed').length,
     openDefects: defects.filter(d => d.status !== 'closed').length,
     lowStock: seedInventory.filter(i => i.qty < i.minQty).length,
@@ -39,6 +40,7 @@ export const Dashboard: React.FC = () => {
   const statusData = [
     { name: 'Airworthy', value: KPI.airworthy, color: 'var(--green)' },
     { name: 'Due Soon', value: KPI.dueSoon, color: 'var(--amber)' },
+    { name: 'Overdue', value: KPI.overdue, color: '#ff7a45' },
     { name: 'AOG', value: KPI.aog, color: 'var(--red)' },
   ].filter(d => d.value > 0);
 

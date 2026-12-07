@@ -5,7 +5,7 @@ export const shellInfo: Record<string, InfoEntry> = {
   'shell.fleetStatus': {
     title: 'Fleet Status (sidebar)',
     what: 'A small scoreboard that stays with you on every page, so you never lose sight of the fleet.',
-    see: 'Three numbers: Ready (green) is the aircraft fit to fly. Due (amber) is the aircraft with a check coming up. AOG (red) is the aircraft on the ground.',
+    see: 'Four numbers: Ready (green) is the aircraft fit to fly. Due (amber) is the aircraft with a check coming up. Overdue (orange) is the aircraft with a task past its due date. AOG (red) is the aircraft on the ground.',
     how: 'Counted from the status of every aircraft on your register. The LIVE badge means the numbers update the moment something changes in the app, with no refresh needed.',
   },
   'shell.search': {

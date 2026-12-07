@@ -76,7 +76,7 @@ const SCREENS: Record<string, ScreenSection> = {
     whatYouSee: [
       "Six number cards across the top: Fleet Size, Aircraft on Ground (AOG), Open Work Orders, Open Defects, Low Stock Items and AD / SB Open",
       "A line chart of how many hours your fleet flew each day over the last 30 days that have flights",
-      "A ring showing how many aircraft are Airworthy, Due Soon or AOG",
+      "A ring showing how many aircraft are Airworthy, Due Soon, Overdue or AOG",
       "A Priority Aircraft table with up to six aircraft that need you first. Grounded (AOG) aircraft are always at the top",
       "A bar chart called Work Order Pipeline, with one bar for each stage of your maintenance jobs",
     ],
@@ -90,7 +90,7 @@ const SCREENS: Record<string, ScreenSection> = {
       { label: 'Low Stock Items', tip: "Parts where the quantity on the shelf is below the minimum you set. These are the ones to re-order. It uses the sample parts list for now." },
       { label: 'AD / SB Open', tip: "Airworthiness Directives and Service Bulletins that are not marked Complied or N/A. Open and In-work notices both count. It uses the sample list for now." },
       { label: 'Fleet Utilization chart', tip: "A line chart of block hours flown per day by the whole fleet, for the latest 30 days that have flights in them. A day with no logged flights is simply not shown. Hover over a point for the exact figure." },
-      { label: 'Fleet Status ring', tip: "Green is Airworthy, amber is Due Soon and red is AOG, with the number of aircraft in each. Overdue aircraft do not have their own slice on the ring yet." },
+      { label: 'Fleet Status ring', tip: "Green is Airworthy, amber is Due Soon, orange is Overdue and red is AOG, with the number of aircraft in each. A group with no aircraft is left out of the ring." },
       { label: 'Priority Aircraft table', tip: "AOG aircraft first, then the rest in order of whose next scheduled check is due soonest. It shows up to six. Click a row, or View all, to open the Aircraft page." },
       { label: 'Work Order Pipeline', tip: "One bar for each stage: backlog, planned, in-progress, qa and closed. A long backlog bar means work is piling up before it gets planned. Closed jobs are included, so the closed bar only grows." },
     ],
@@ -320,7 +320,7 @@ const SCREENS: Record<string, ScreenSection> = {
       "Buttons to export everything as Excel (CSV) or PDF",
     ],
     howDerived:
-      "Everything is worked out from the defects, flights and components already in AirSENS. Dispatch Reliability is 1 minus (Critical defects ever raised divided by flights logged), so 2 Critical defects over 100 flights gives 98%. The card says Rolling 90 days, but it uses every flight and every Critical defect on record, including closed ones. The trend groups defects by day of the month (days 1 to 7 are W1, 8 to 14 are W2 and so on), not by calendar week. MTBUR is a simple stand-in, so treat it as a rough guide.",
+      "Everything is worked out from the defects, flights and components already in AirSENS. Dispatch Reliability looks at the last 90 days of flying, counted back from the most recent flight logged. It is 1 minus (Critical defects raised in that window divided by flights logged in that window), so 2 Critical defects over 100 flights gives 98%. A Critical defect still counts after it is closed. The trend groups defects by day of the month (days 1 to 7 are W1, 8 to 14 are W2 and so on), not by calendar week. MTBUR is a simple stand-in, so treat it as a rough guide.",
     infotips: [
       { label: 'Dispatch Reliability', tip: "How often your aircraft go out without a serious fault getting in the way. Higher is better." },
       { label: 'Open Defects and Critical Defects', tip: "Open Defects counts every defect not yet closed. Critical Defects counts the open ones that were rated Critical." },
@@ -435,7 +435,7 @@ const SCREENS: Record<string, ScreenSection> = {
       "A New Quotation button that shows a coming soon message for now",
     ],
     howDerived:
-      "For now this page runs on a sample list of documents built into the app. Revenue (Paid) adds up the documents marked Paid. Outstanding adds up those marked Sent or Overdue. Open Quotes counts the documents marked Quote. Amounts are added as they are, so a euro invoice is not converted to dollars first and a mixed-currency total is only approximate.",
+      "For now this page runs on a sample list of documents built into the app. Revenue (Paid) adds up the documents marked Paid. Outstanding adds up those marked Sent or Overdue. Open Quotes counts the documents marked Quote. Totals are kept one currency at a time. The big figure is in dollars and any euro total is shown separately beneath it, because AirSENS holds no exchange rate.",
     infotips: [
       { label: 'Document', tip: "The document number. INV is an invoice and QUO is a quotation." },
       { label: 'Currency', tip: "USD is US dollars. EUR is euros." },

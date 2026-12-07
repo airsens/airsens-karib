@@ -12,8 +12,8 @@ export const reliabilityInfo: Record<string, InfoEntry> = {
     title: 'Dispatch Reliability',
     what: 'How often your aircraft go out without a serious fault getting in the way. A higher percentage is better.',
     see: 'A percentage close to 100%.',
-    how: 'AirSENS takes the number of Critical defects ever raised, divides it by the number of flights logged, and subtracts that from 1. So 2 critical defects over 100 flights gives 98%.',
-    note: 'The card says Rolling 90 days, but it uses all the flights and all the Critical defects on record, including closed ones. The sample data covers about 90 days.',
+    how: 'AirSENS looks at the last 90 days of flying, counted back from the most recent flight logged. It takes the Critical defects raised in that window, divides by the flights logged in that window, and subtracts the result from 1. So 2 critical defects over 100 flights gives 98%.',
+    note: 'A Critical defect still counts after it is closed, because it did disrupt flying in that period. The small line under the number shows the date the 90 days run up to. If no flights are logged, the card shows n/a.',
   },
   'rel.kpi.open': {
     title: 'Open Defects',

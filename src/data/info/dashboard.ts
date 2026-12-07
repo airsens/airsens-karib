@@ -59,8 +59,8 @@ export const dashboardInfo: Record<string, InfoEntry> = {
   'dash.status': {
     title: 'Fleet Status',
     what: 'A quick picture of how healthy your fleet is, split by colour.',
-    see: 'A ring with green for Airworthy, amber for Due Soon and red for AOG. The number of aircraft in each group is listed underneath, and hovering a slice shows its number.',
-    how: 'AirSENS counts how many aircraft carry each status. Airworthy means fit to fly. Due Soon means a scheduled check is coming up. AOG means grounded until a defect is fixed.',
+    see: 'A ring with green for Airworthy, amber for Due Soon, orange for Overdue and red for AOG. The number of aircraft in each group is listed underneath, and hovering a slice shows its number.',
+    how: 'AirSENS counts how many aircraft carry each status. Airworthy means fit to fly. Due Soon means a scheduled check is coming up. Overdue means a scheduled task has passed its due date. AOG means grounded until a defect is fixed. A group with no aircraft is left out of the ring.',
   },
   'dash.pipeline': {
     title: 'Work Order Pipeline',

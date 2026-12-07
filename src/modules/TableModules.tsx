@@ -420,16 +420,30 @@ export const SalesModule: React.FC = () => {
     { no: 'INV-26-0414', client: 'Caribbean Cargo', amount: 33100, cur: 'USD', status: 'overdue', date: '2026-04-30' },
     { no: 'INV-26-0415', client: 'Antilles Gov', amount: 154000, cur: 'USD', status: 'paid', date: '2026-05-12' },
   ];
-  const total = invoices.filter(i => i.status === 'paid').reduce((s, i) => s + i.amount, 0);
-  const outstanding = invoices.filter(i => i.status === 'sent' || i.status === 'overdue').reduce((s, i) => s + i.amount, 0);
+  // Totals are kept per currency. Euros are never added into the dollar figure.
+  const SYM: Record<string, string> = { USD: '$', EUR: '€', GBP: '£' };
+  const fmtK = (n: number, cur: string) => `${SYM[cur] ?? cur + ' '}${(n / 1000).toFixed(1)}k`;
+  const totalsByCur = (rows: typeof invoices) => {
+    const t: Record<string, number> = {};
+    rows.forEach(i => { t[i.cur] = (t[i.cur] || 0) + i.amount; });
+    return t;
+  };
+  const cardFor = (t: Record<string, number>, note: string) => {
+    const curs = Object.keys(t).sort((a, b) => (a === 'USD' ? -1 : b === 'USD' ? 1 : a.localeCompare(b)));
+    if (!curs.length) return { value: '$0.0k', sub: note };
+    const [first, ...rest] = curs;
+    return { value: fmtK(t[first], first), sub: rest.length ? `+ ${rest.map(c => fmtK(t[c], c)).join(' + ')} · ${note}` : note };
+  };
+  const paidCard = cardFor(totalsByCur(invoices.filter(i => i.status === 'paid')), 'This period');
+  const outCard = cardFor(totalsByCur(invoices.filter(i => i.status === 'sent' || i.status === 'overdue')), 'Awaiting payment');
   return (
     <div>
       <PageHeader eyebrow="MRO · Commercial" title="Sales & Invoice"
         sub="Quotations, part sales and billing with multi-currency support." info="sales.page"
         actions={<button className="btn primary" onClick={() => toast.push('Quotation builder is coming soon.')}><Plus size={15} /> New Quotation</button>} />
       <div className="grid kpi-grid" style={{ marginBottom: 16 }}>
-        <KpiCard label="Revenue (Paid)" info="sales.kpi.paid" value={`$${(total / 1000).toFixed(1)}k`} sub="This period" accent="var(--green)" icon={<Receipt size={18} />} />
-        <KpiCard label="Outstanding" info="sales.kpi.outstanding" value={`$${(outstanding / 1000).toFixed(1)}k`} sub="Awaiting payment" accent="var(--amber)" icon={<Receipt size={18} />} delay={60} />
+        <KpiCard label="Revenue (Paid)" info="sales.kpi.paid" value={paidCard.value} sub={paidCard.sub} accent="var(--green)" icon={<Receipt size={18} />} />
+        <KpiCard label="Outstanding" info="sales.kpi.outstanding" value={outCard.value} sub={outCard.sub} accent="var(--amber)" icon={<Receipt size={18} />} delay={60} />
         <KpiCard label="Open Quotes" info="sales.kpi.quotes" value={invoices.filter(i => i.status === 'quote').length} sub="In pipeline" accent="var(--cyan)" icon={<FileText size={18} />} delay={120} />
       </div>
       <div className="panel fade-up">

@@ -66,6 +66,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
   const aogCount = aircraft.filter(a => a.status === 'aog').length;
   const dueCount = aircraft.filter(a => a.status === 'due-soon').length;
+  const overdueCount = aircraft.filter(a => a.status === 'overdue').length;
   const okCount  = aircraft.filter(a => a.status === 'airworthy').length;
 
   const initials = (currentUser?.name ?? 'U').split(' ').map(w => w[0]).slice(0, 2).join('');
@@ -310,6 +311,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             <div className="row gap-12" style={{ marginTop: 10 }}>
               <div><div className="num tgreen" style={{ fontSize: 20, fontWeight: 700 }}>{okCount}</div><div className="eyebrow" style={{ fontSize: 8 }}>Ready</div></div>
               <div><div className="num tamber" style={{ fontSize: 20, fontWeight: 700 }}>{dueCount}</div><div className="eyebrow" style={{ fontSize: 8 }}>Due</div></div>
+              <div><div className="num" style={{ fontSize: 20, fontWeight: 700, color: '#ff7a45' }}>{overdueCount}</div><div className="eyebrow" style={{ fontSize: 8 }}>Overdue</div></div>
               <div><div className="num tred"   style={{ fontSize: 20, fontWeight: 700 }}>{aogCount}</div><div className="eyebrow" style={{ fontSize: 8 }}>AOG</div></div>
             </div>
           </div>

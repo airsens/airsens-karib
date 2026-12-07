@@ -42,14 +42,21 @@ export const ReliabilityModule: React.FC = () => {
   });
   const trend = ['W1', 'W2', 'W3', 'W4', 'W5'].map(w => ({ week: w, defects: weeks[w] || 0 }));
 
-  const dispatchRel = (1 - defects.filter(d => d.severity === 'critical').length / Math.max(flightLogs.length, 1)).toFixed(3);
+  // Dispatch reliability over the last 90 days of flying, counted back from the most recent logged flight.
+  const latestFlight = flightLogs.reduce((m, f) => (f.date.slice(0, 10) > m ? f.date.slice(0, 10) : m), '');
+  const windowStart = latestFlight ? new Date(new Date(latestFlight).getTime() - 90 * 86400000).toISOString().slice(0, 10) : '';
+  const inWindow = (d: string) => { const x = d.slice(0, 10); return x >= windowStart && x <= latestFlight; };
+  const flights90 = flightLogs.filter(f => inWindow(f.date)).length;
+  const critical90 = defects.filter(d => d.severity === 'critical' && inWindow(d.raisedDate)).length;
+  const dispatchRel = flights90 > 0 ? (1 - critical90 / flights90).toFixed(3) : null;
+  const dispatchPct = dispatchRel === null ? 'n/a' : `${(+dispatchRel * 100).toFixed(1)}%`;
 
   const exportCsv = () => {
     const rows: (string | number)[][] = [
       ['AirSENS Reliability Report', new Date().toISOString().slice(0, 10)],
       ['Karib Aerospace Ltd'],
       [],
-      ['Dispatch Reliability', `${(+dispatchRel * 100).toFixed(1)}%`],
+      ['Dispatch Reliability (last 90 days)', dispatchPct],
       ['Open Defects', defects.filter(d => d.status !== 'closed').length],
       ['Critical Defects', defects.filter(d => d.severity === 'critical' && d.status !== 'closed').length],
       ['Tracked Components', components.length],
@@ -80,7 +87,7 @@ export const ReliabilityModule: React.FC = () => {
       {
         heading: 'Key Performance Indicators',
         html: `<div class="kpi-grid">
-          <div class="kpi"><div class="kpi-val">${(+dispatchRel * 100).toFixed(1)}%</div><div class="kpi-lbl">Dispatch Reliability</div></div>
+          <div class="kpi"><div class="kpi-val">${dispatchPct}</div><div class="kpi-lbl">Dispatch Reliability (90 days)</div></div>
           <div class="kpi"><div class="kpi-val">${defects.filter(d => d.status !== 'closed').length}</div><div class="kpi-lbl">Open Defects</div></div>
           <div class="kpi"><div class="kpi-val">${defects.filter(d => d.severity === 'critical' && d.status !== 'closed').length}</div><div class="kpi-lbl">Critical Defects</div></div>
           <div class="kpi"><div class="kpi-val">${components.length}</div><div class="kpi-lbl">Tracked Components</div></div>
@@ -108,7 +115,7 @@ export const ReliabilityModule: React.FC = () => {
         actions={<><button className="btn ghost" onClick={exportCsv}><Download size={15} /> Excel (CSV)</button><button className="btn primary" onClick={exportPdf}><Download size={15} /> PDF Report</button></>} />
 
       <div className="grid kpi-grid" style={{ marginBottom: 16 }}>
-        <KpiCard label="Dispatch Reliability" info="rel.kpi.dispatch" value={`${(+dispatchRel * 100).toFixed(1)}%`} sub="Rolling 90 days" accent="var(--green)" icon={<Gauge size={18} />} />
+        <KpiCard label="Dispatch Reliability" info="rel.kpi.dispatch" value={dispatchPct} sub={latestFlight ? `90 days to ${latestFlight}` : 'No flights logged'} accent="var(--green)" icon={<Gauge size={18} />} />
         <KpiCard label="Open Defects" info="rel.kpi.open" value={defects.filter(d => d.status !== 'closed').length} sub="Across fleet" accent="var(--amber)" icon={<Activity size={18} />} delay={60} />
         <KpiCard label="Critical Defects" info="rel.kpi.critical" value={defects.filter(d => d.severity === 'critical' && d.status !== 'closed').length} sub="Require action" accent="var(--red)" icon={<TrendingDown size={18} />} delay={120} />
         <KpiCard label="Tracked Components" info="rel.kpi.components" value={components.length} sub="With life data" accent="var(--cyan)" icon={<Gauge size={18} />} delay={180} />

@@ -379,15 +379,15 @@ export const tablesInfo: Record<string, InfoEntry> = {
   'sales.kpi.paid': {
     title: 'Revenue (Paid)',
     what: 'The money already received.',
-    see: 'A total in thousands of dollars.',
-    how: 'AirSENS adds up the amount of every document marked Paid.',
+    see: 'A total in thousands. The big figure is in dollars. If any paid documents are in another currency, their total is shown separately on the small line under it, for example + €12.9k.',
+    how: 'AirSENS adds up the amount of every document marked Paid, one currency at a time.',
   },
   'sales.kpi.outstanding': {
     title: 'Outstanding',
     what: 'The money you are still waiting to be paid.',
-    see: 'A total in thousands of dollars.',
-    how: 'AirSENS adds up the amount of every document marked Sent or Overdue.',
-    note: 'The amounts are added as they are. A euro invoice is not converted to dollars first, so a mixed-currency total is only approximate.',
+    see: 'A total in thousands. The big figure is in dollars. Any other currency is shown separately on the small line under it.',
+    how: 'AirSENS adds up the amount of every document marked Sent or Overdue, one currency at a time.',
+    note: 'Euros are never converted or mixed into the dollar figure, because AirSENS does not hold an exchange rate.',
   },
   'sales.kpi.quotes': {
     title: 'Open Quotes',
