@@ -1,6 +1,6 @@
 # AirSENS — Developer Guide (Novice Edition)
 
-Dec 7, 2026Created by Rilwan Olowu@Rukayat
+Dec 7, 2026 · Created by Rilwan Olowu
 
 This guide explains AirSENS  — no technical background needed. It covers what the app is, why it exists, how it was built, what every code folder does, and how the whole thing works from start to finish.
 
