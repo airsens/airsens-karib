@@ -107,7 +107,32 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     try { const s = sessionStorage.getItem(SESSION); return s ? JSON.parse(s) : null; } catch { return null; }
   });
 
-  useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* quota */ } }, [state]);
+  const lastWritten = React.useRef<string | null>(null);
+  useEffect(() => {
+    try { const str = JSON.stringify(state); lastWritten.current = str; localStorage.setItem(KEY, str); } catch { /* quota */ }
+  }, [state]);
+
+  // pick up changes saved from another browser tab (for example an admin editing a user)
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== KEY || e.newValue === null || e.newValue === lastWritten.current) return;
+      setState(load());
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
+  // keep the signed-in person's role and permissions in step with the saved user list,
+  // so an admin's change applies without signing out and back in
+  useEffect(() => {
+    setCurrentUser(cu => {
+      if (!cu) return cu;
+      const fresh = state.users.find(u => u.id === cu.id);
+      if (!fresh || JSON.stringify(fresh) === JSON.stringify(cu)) return cu;
+      try { sessionStorage.setItem(SESSION, JSON.stringify(fresh)); } catch { /* ignore */ }
+      return fresh;
+    });
+  }, [state.users]);
 
   // audit helper — uses ref so it's never stale without re-creating actions
   const currentUserRef = React.useRef(currentUser);
