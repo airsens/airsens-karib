@@ -5,7 +5,7 @@ import {
   LayoutDashboard, Plane, Boxes, CalendarRange, BookOpen, ClipboardList,
   FileWarning, ListChecks, Activity, GitBranch, Wrench, Package, FileText,
   Receipt, Gauge, ShieldCheck, History, Search, Bell, ChevronRight, Radar,
-  LogOut, Users, AlertTriangle, X, Clock, PackageX, CornerDownLeft, Menu, ShieldAlert,
+  LogOut, Users, AlertTriangle, X, Clock, PackageX, CornerDownLeft, Menu, ShieldAlert, Info,
 } from 'lucide-react';
 import { useStore } from '../context/store';
 import type { ModuleKey } from '../data/types';
@@ -285,6 +285,18 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               )}
             </div>
           )}
+          <div style={{ marginBottom: 16 }}>
+            <div className="eyebrow" style={{ padding: '4px 10px 8px', fontSize: 9 }}>Help</div>
+            <NavLink to="/how-it-works" onClick={() => setSidebarOpen(false)} style={({ isActive }) => ({
+              display: 'flex', alignItems: 'center', gap: 11, padding: '8.5px 11px', borderRadius: 8,
+              fontSize: 13, fontWeight: 500, marginBottom: 2,
+              color: isActive ? 'var(--text-hi)' : 'var(--text-dim)',
+              background: isActive ? 'var(--bg-elevated)' : 'transparent',
+              boxShadow: isActive ? 'inset 2px 0 0 var(--cyan)' : 'none',
+            })}>
+              <Info size={17} /><span>How the App Works</span>
+            </NavLink>
+          </div>
         </nav>
 
         <div style={{ padding: 14, borderTop: '1px solid var(--line)' }}>

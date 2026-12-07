@@ -18,6 +18,7 @@ import {
 } from './modules/TableModules';
 import { ConfigurationModule, StructuralModule, AgeingModule } from './modules/EngineeringModules';
 import { ControlTower } from './modules/ControlTower';
+import HowItWorks from './modules/HowItWorks';
 import type { ModuleKey } from './data/types';
 import { ShieldAlert } from 'lucide-react';
 
@@ -67,6 +68,7 @@ const Shell: React.FC = () => (
       <Route path="/ageing" element={<Guard mod="ageing"><AgeingModule /></Guard>} />
       <Route path="/admin" element={<AdminGuard><AdminPanel /></AdminGuard>} />
       <Route path="/control-tower" element={<SuperAdminGuard><ControlTower /></SuperAdminGuard>} />
+      <Route path="/how-it-works" element={<HowItWorks />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
     <AIAssistant />
