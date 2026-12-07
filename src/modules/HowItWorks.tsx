@@ -178,13 +178,13 @@ const SCREENS: Record<string, ScreenSection> = {
       "A list of the parts fitted to an aircraft, with how much life each one has used. Think of an engine as a big part with smaller parts inside it.",
     whatYouSee: [
       "An aircraft picker at the top",
-      "A table with Component, Part No., Serial, Position, Life / Overhaul and Status. Big assemblies sit at the left and the parts inside them are tucked under them. Click a row with an arrow to open it",
-      "An Install Component button that only shows a coming soon message for now",
+      "A table with Component, Part No., Serial, Position, Life / Overhaul and Status. Big assemblies sit at the left and the parts inside them are tucked under them. Click the small arrow on a row to open it",
+      "An Install Component button. It opens a side panel to fit a part to the chosen aircraft. Clicking a row opens that part's details, where you can take it off the aircraft",
     ],
     howDerived:
       "Every time a flight is logged, its hours are added to the installed parts, which is how the life bars move on their own. You never update component hours by hand.",
     infotips: [
-      { label: 'Component tree', tip: "A small arrow means there are parts inside. Click the row to open or close them. Parts inside are shown a little further to the right, like folders in a file list." },
+      { label: 'Component tree', tip: "A small arrow means there are parts inside. Click the small arrow to open or close them. Click the row itself for the part's details. Parts inside are shown a little further to the right, like folders in a file list." },
       { label: 'Part No. and Serial', tip: "The part number is the manufacturer's code for that type of part. The serial number is the identity of this one physical part. Two parts can share a part number but never a serial number." },
       { label: 'Position', tip: "Where on the aircraft the part is fitted, for example engine 1 or the left wing." },
       { label: 'Life / Overhaul bar', tip: "How much of the part's allowed life is used. The bar is cyan at first, amber above 65% used and red above 85% used. A part with no limit shows the infinity sign." },
@@ -247,7 +247,7 @@ const SCREENS: Record<string, ScreenSection> = {
       "The Aircraft Maintenance Programme (AMP) is the plan of routine maintenance for your aircraft. It is built from the manufacturer's Maintenance Planning Document (MPD), which lists every task and how often it must be done.",
     whatYouSee: [
       "A table of MPD tasks with Task Ref, Description, Interval, Revision, Fleet Compliance and Status",
-      "Compare Rev and Assign Task buttons that show a coming soon message for now",
+      "Assign Task, which opens a work order for a programme task on an aircraft (or click a current task row), and Compare Rev, which lists what each revision holds",
     ],
     howDerived:
       "For now this page runs on a sample list of six tasks built into the app, and Fleet Compliance is a stored number, not worked out live. The live countdown for each aircraft is in the Maintenance Program list inside that aircraft's panel on the Aircraft page.",

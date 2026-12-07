@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Package, Wrench, FileText, Check, Plus, X, ClipboardCheck } from 'lucide-react';
+import { Package, Wrench, FileText, Check, Plus, X, ClipboardCheck, Boxes, GitCompare } from 'lucide-react';
 import { Drawer, Field, Fact, ErrorLine } from '../components/Drawer';
 import { StatusBadge } from '../components/ui';
 import { useStore } from '../context/store';
@@ -261,6 +261,193 @@ export const InvoiceDetailDrawer: React.FC<{ id: string; onClose: () => void }> 
           {!isQuote && <button className="btn primary" style={{ justifyContent: 'center', padding: 12 }} onClick={() => act({ status: 'paid' }, 'Marked as paid.')}><Check size={16} /> Mark as paid</button>}
         </div>
       )}
+    </Drawer>
+  );
+};
+
+
+/* ================= INSTALL COMPONENT ================= */
+export const InstallComponentDrawer: React.FC<{ aircraftId: string; onClose: () => void }> = ({ aircraftId, onClose }) => {
+  const { aircraft, components, installComponent } = useStore();
+  const toast = useToast();
+  const [acId, setAcId] = useState(aircraftId);
+  const [name, setName] = useState(''); const [pn, setPn] = useState(''); const [sn, setSn] = useState('');
+  const [category, setCategory] = useState<'rotable' | 'fixed' | 'consumable'>('rotable');
+  const [position, setPosition] = useState(''); const [parentId, setParentId] = useState('');
+  const [limitKind, setLimitKind] = useState<'tbo' | 'life'>('tbo');
+  const [limit, setLimit] = useState('');
+  const [used, setUsed] = useState('0');
+  const [err, setErr] = useState('');
+  const parents = components.filter(c => c.aircraftId === acId && !c.parentId);
+  const save = () => {
+    if (!name.trim()) return setErr('Enter the component name.');
+    if (!pn.trim()) return setErr('Enter the part number.');
+    if (!sn.trim()) return setErr('Enter the serial number.');
+    const lim = parseFloat(limit), u = parseFloat(used);
+    if (isNaN(lim) || lim <= 0) return setErr(limitKind === 'life' ? 'Enter the life limit in hours.' : 'Enter the hours between overhauls.');
+    if (isNaN(u) || u < 0) return setErr('Hours used must be 0 or more.');
+    const r = installComponent({
+      aircraftId: acId, name, pn, sn, category, position, parentId: parentId || null,
+      tbo: limitKind === 'tbo' ? lim : 0, sinceOverhaul: limitKind === 'tbo' ? u : 0,
+      lifeLimit: limitKind === 'life' ? lim : null, sinceNew: limitKind === 'life' ? u : 0,
+    });
+    if (!r.ok) return setErr(r.error ?? 'Could not install the component.');
+    toast.push(`${name.trim()} installed.`, 'success');
+    onClose();
+  };
+  return (
+    <Drawer title="Install Component" subtitle="Fit a part to an aircraft" icon={<Boxes size={20} className="tcyan" />} info="form.comp" onClose={onClose}>
+      <Field label="Aircraft" info="form.comp.aircraft">
+        <select className="select" value={acId} onChange={e => { setAcId(e.target.value); setParentId(''); }}>
+          {aircraft.map(a => <option key={a.id} value={a.id}>{a.registration} — {a.model} {a.variant}</option>)}
+        </select>
+      </Field>
+      <Field label="Component name" info="form.comp.name"><input className="input" placeholder="e.g. Hydraulic Pump" value={name} onChange={e => setName(e.target.value)} /></Field>
+      <div className="grid-2col" style={{ gap: 12 }}>
+        <Field label="Part number" info="form.comp.pn"><input className="input num" placeholder="e.g. 466-9981-10" value={pn} onChange={e => setPn(e.target.value)} /></Field>
+        <Field label="Serial number" info="form.comp.sn"><input className="input num" placeholder="e.g. SN590334" value={sn} onChange={e => setSn(e.target.value)} /></Field>
+        <Field label="Position" info="form.comp.pos"><input className="input" placeholder="e.g. HYD-A or ENG-1" value={position} onChange={e => setPosition(e.target.value)} /></Field>
+        <Field label="Category" info="form.comp.cat">
+          <select className="select" value={category} onChange={e => setCategory(e.target.value as 'rotable' | 'fixed' | 'consumable')}>
+            <option value="rotable">Rotable</option><option value="fixed">Fixed</option><option value="consumable">Consumable</option>
+          </select>
+        </Field>
+      </div>
+      <Field label="Fitted inside (optional)" info="form.comp.parent">
+        <select className="select" value={parentId} onChange={e => setParentId(e.target.value)}>
+          <option value="">Nothing. It is a main assembly</option>
+          {parents.map(c => <option key={c.id} value={c.id}>{c.name} ({c.position})</option>)}
+        </select>
+      </Field>
+      <div className="grid-2col" style={{ gap: 12 }}>
+        <Field label="Life is measured by" info="form.comp.kind">
+          <select className="select" value={limitKind} onChange={e => setLimitKind(e.target.value as 'tbo' | 'life')}>
+            <option value="tbo">Overhaul interval (TBO)</option><option value="life">Hard life limit</option>
+          </select>
+        </Field>
+        <Field label={limitKind === 'life' ? 'Life limit (hours)' : 'Hours between overhauls'} info="form.comp.limit"><input className="input num" type="number" min="1" value={limit} onChange={e => setLimit(e.target.value)} /></Field>
+      </div>
+      <Field label={limitKind === 'life' ? 'Hours used since new' : 'Hours used since last overhaul'} info="form.comp.used"><input className="input num" type="number" min="0" value={used} onChange={e => setUsed(e.target.value)} /></Field>
+      <ErrorLine msg={err} />
+      <button className="btn primary" style={{ width: '100%', justifyContent: 'center', padding: 12 }} onClick={save}><Check size={16} /> Install Component</button>
+    </Drawer>
+  );
+};
+
+/* ================= COMPONENT DETAIL ================= */
+export const ComponentDetailDrawer: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose }) => {
+  const { components, aircraft, removeComponent, can } = useStore();
+  const toast = useToast();
+  const [confirm, setConfirm] = useState(false);
+  const c = components.find(x => x.id === id);
+  if (!c) return null;
+  const ac = aircraft.find(a => a.id === c.aircraftId);
+  const life = c.lifeLimit ?? c.tbo ?? 0;
+  const used = c.lifeLimit ? c.sinceNew : c.sinceOverhaul;
+  const left = life ? Math.max(0, life - used) : null;
+  const kids = components.filter(x => x.parentId === c.id);
+  const canEdit = can('components', 'edit');
+  return (
+    <Drawer title={c.name} subtitle={`${c.pn} · ${c.sn}`} icon={<Boxes size={20} className="tcyan" />} info="form.comp.detail" onClose={onClose}>
+      <div className="grid-2col" style={{ gap: 16, marginBottom: 20 }}>
+        <Fact label="Fitted to">{ac ? `${ac.registration} (${ac.model} ${ac.variant})` : 'Not fitted'}</Fact>
+        <Fact label="Position">{c.position}</Fact>
+        <Fact label="Category"><span style={{ textTransform: 'capitalize' }}>{c.category}</span></Fact>
+        <Fact label="Status"><StatusBadge status={c.status} /></Fact>
+        <Fact label={c.lifeLimit ? 'Hours since new' : 'Hours since overhaul'}>{used.toLocaleString()} h</Fact>
+        <Fact label={c.lifeLimit ? 'Life limit' : 'Overhaul interval'}>{life ? `${life.toLocaleString()} h` : 'No limit'}</Fact>
+        <Fact label="Hours left">{left === null ? '∞' : `${left.toLocaleString()} h`}</Fact>
+        <Fact label="Airframe hours when fitted">{c.installedHours.toLocaleString()} h</Fact>
+      </div>
+      {kids.length > 0 && <div style={{ marginBottom: 20 }}><div className="eyebrow" style={{ marginBottom: 8 }}>Parts inside</div>{kids.map(k => <div key={k.id} className="hi" style={{ fontSize: 13, marginBottom: 4 }}>{k.name} <span className="num muted">{k.pn}</span></div>)}</div>}
+      {c.aircraftId && (canEdit
+        ? (confirm
+          ? <div><div className="muted" style={{ fontSize: 12.5, marginBottom: 10 }}>Take this part off the aircraft{kids.length ? ' together with the parts inside it' : ''}? Its hours are kept, so it can be fitted again later.</div>
+              <div className="row gap-8"><button className="btn ghost" onClick={() => setConfirm(false)}>Cancel</button><button className="btn primary" onClick={() => { removeComponent(c.id); toast.push(`${c.name} removed from ${ac?.registration ?? 'the aircraft'}.`, 'success'); onClose(); }}>Yes, remove it</button></div></div>
+          : <button className="btn ghost" onClick={() => setConfirm(true)}><X size={15} /> Remove from aircraft</button>)
+        : <div className="muted" style={{ fontSize: 12 }}>You lack edit access to Components.</div>)}
+    </Drawer>
+  );
+};
+
+/* ================= ASSIGN MPD TASK ================= */
+export interface MpdTask { ref: string; task: string; interval: string; rev: string; status: string; compliance: number }
+
+export const AssignTaskDrawer: React.FC<{ tasks: MpdTask[]; initialRef?: string; onClose: () => void }> = ({ tasks, initialRef, onClose }) => {
+  const { aircraft, workOrders, createWorkOrder } = useStore();
+  const toast = useToast();
+  const current = tasks.filter(t => t.status === 'current');
+  const [ref, setRef] = useState(initialRef && current.some(t => t.ref === initialRef) ? initialRef : current[0]?.ref ?? '');
+  const [aircraftId, setAircraftId] = useState(() => aircraft[0]?.id ?? '');
+  const [dueDate, setDueDate] = useState(() => addDays(today(), 14));
+  const [assignee, setAssignee] = useState('');
+  const [hours, setHours] = useState('8');
+  const [err, setErr] = useState('');
+  const t = tasks.find(x => x.ref === ref);
+  const save = () => {
+    if (!t) return setErr('Choose a task.');
+    if (!aircraftId) return setErr('Choose an aircraft.');
+    if (!dueDate) return setErr('Choose a due date.');
+    const h = parseFloat(hours);
+    if (isNaN(h) || h < 0) return setErr('Estimated hours must be 0 or more.');
+    const reg = aircraft.find(a => a.id === aircraftId)?.registration ?? '';
+    const title = `[MPD] ${t.ref}: ${t.task} — ${reg}`;
+    if (workOrders.some(w => w.title === title && w.state !== 'closed')) return setErr(`A work order for ${t.ref} on ${reg} is already open.`);
+    createWorkOrder({ aircraftId, title, type: 'scheduled', priority: 'med', manHoursEst: h, assignee: assignee.trim(), zone: 'MPD task', dueDate });
+    toast.push(`Work order opened for ${t.ref} on ${reg}.`, 'success');
+    onClose();
+  };
+  return (
+    <Drawer title="Assign Task" subtitle="Turns a programme task into a work order" icon={<ClipboardCheck size={20} className="tcyan" />} info="form.mpd" onClose={onClose}>
+      <Field label="Programme task" info="form.mpd.task">
+        <select className="select" value={ref} onChange={e => setRef(e.target.value)}>
+          {current.map(x => <option key={x.ref} value={x.ref}>{x.ref} — {x.task} ({x.interval})</option>)}
+        </select>
+      </Field>
+      <Field label="Aircraft" info="form.mpd.aircraft">
+        <select className="select" value={aircraftId} onChange={e => setAircraftId(e.target.value)}>
+          {aircraft.map(a => <option key={a.id} value={a.id}>{a.registration} — {a.model} {a.variant}</option>)}
+        </select>
+      </Field>
+      <div className="grid-2col" style={{ gap: 12 }}>
+        <Field label="Due date" info="form.mpd.due"><input className="input" type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} /></Field>
+        <Field label="Estimated hours" info="form.mpd.hours"><input className="input num" type="number" min="0" value={hours} onChange={e => setHours(e.target.value)} /></Field>
+      </div>
+      <Field label="Assigned to" info="form.mpd.assignee"><input className="input" placeholder="Engineer name" value={assignee} onChange={e => setAssignee(e.target.value)} /></Field>
+      <ErrorLine msg={err} />
+      <button className="btn primary" style={{ width: '100%', justifyContent: 'center', padding: 12 }} onClick={save}><Check size={16} /> Open Work Order</button>
+    </Drawer>
+  );
+};
+
+/* ================= COMPARE REVISIONS ================= */
+export const CompareRevDrawer: React.FC<{ tasks: MpdTask[]; onClose: () => void }> = ({ tasks, onClose }) => {
+  const revs = Array.from(new Set(tasks.map(t => t.rev))).sort((a, b) => parseInt(a.replace(/\D/g, ''), 10) - parseInt(b.replace(/\D/g, ''), 10));
+  const [from, setFrom] = useState(revs[0] ?? '');
+  const [to, setTo] = useState(revs[revs.length - 1] ?? '');
+  const inFrom = tasks.filter(t => t.rev === from);
+  const inTo = tasks.filter(t => t.rev === to);
+  const same = from === to;
+  const row = (t: MpdTask) => (
+    <div key={t.ref} className="row between" style={{ padding: '8px 0', borderBottom: '1px solid var(--line)', fontSize: 13 }}>
+      <span><span className="num hi">{t.ref}</span> <span>{t.task}</span></span><span className="num muted">{t.interval}</span>
+    </div>
+  );
+  return (
+    <Drawer title="Compare Revisions" subtitle="What each revision of the MPD holds" icon={<GitCompare size={20} className="tcyan" />} info="form.mpdcmp" onClose={onClose}>
+      <div className="grid-2col" style={{ gap: 12 }}>
+        <Field label="From" info="form.mpdcmp.pick"><select className="select" value={from} onChange={e => setFrom(e.target.value)}>{revs.map(r => <option key={r}>{r}</option>)}</select></Field>
+        <Field label="To"><select className="select" value={to} onChange={e => setTo(e.target.value)}>{revs.map(r => <option key={r}>{r}</option>)}</select></Field>
+      </div>
+      {same
+        ? <div className="muted" style={{ fontSize: 13 }}>Choose two different revisions to compare.</div>
+        : <>
+            <div className="eyebrow" style={{ margin: '6px 0 6px' }}>Tasks in {from} ({inFrom.length})</div>
+            <div style={{ marginBottom: 18 }}>{inFrom.length ? inFrom.map(row) : <div className="muted" style={{ fontSize: 12.5 }}>None listed.</div>}</div>
+            <div className="eyebrow" style={{ margin: '6px 0 6px' }}>Tasks in {to} ({inTo.length})</div>
+            <div style={{ marginBottom: 18 }}>{inTo.length ? inTo.map(row) : <div className="muted" style={{ fontSize: 12.5 }}>None listed.</div>}</div>
+            <div className="muted" style={{ fontSize: 12 }}>Tasks still marked Superseded were replaced by a later revision. This list is sample data, so it only compares the six example tasks.</div>
+          </>}
     </Drawer>
   );
 };

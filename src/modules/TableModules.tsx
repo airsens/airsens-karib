@@ -9,7 +9,7 @@ import {
 import { PageHeader, PanelHead, StatusBadge, Bar, KpiCard, Th } from '../components/ui';
 import { InfoTip } from '../components/InfoTip';
 import { adsb } from '../data/seed';
-import { AddPartDrawer, AddResourceDrawer, ResourceDetailDrawer, NewQuotationDrawer, InvoiceDetailDrawer, resourceStatus, invoiceBadge } from './MroDrawers';
+import { AssignTaskDrawer, CompareRevDrawer, AddPartDrawer, AddResourceDrawer, ResourceDetailDrawer, NewQuotationDrawer, InvoiceDetailDrawer, resourceStatus, invoiceBadge } from './MroDrawers';
 import { useStore } from '../context/store';
 import { useToast } from '../components/Toast';
 import { downloadCsv, printPdf } from '../lib/exports';
@@ -346,7 +346,10 @@ export const LogbookModule: React.FC = () => {
 
 /* ---------------- AMP (Maintenance Program) ---------------- */
 export const AmpModule: React.FC = () => {
-  const toast = useToast();
+  const { can } = useStore();
+  const [assigning, setAssigning] = useState<string | null>(null);
+  const [comparing, setComparing] = useState(false);
+  const canWrite = can('amp', 'write');
   const tasks = [
     { ref: '32-10-01', task: 'MLG detailed inspection', interval: '7,500 FH', rev: 'MPD Rev 18', status: 'current', compliance: 96 },
     { ref: '27-50-04', task: 'Flap track lubrication', interval: '600 FH', rev: 'MPD Rev 18', status: 'current', compliance: 88 },
@@ -359,14 +362,14 @@ export const AmpModule: React.FC = () => {
     <div>
       <PageHeader eyebrow="CAMO · Engineering" title="Aircraft Maintenance Program"
         sub="OEM Maintenance Planning Document tasks, revisions and compliance." info="amp.page"
-        actions={<><button className="btn ghost" onClick={() => toast.push('Revision comparison is coming soon.')}><Download size={15} /> Compare Rev</button><button className="btn primary" onClick={() => toast.push('Task assignment from the maintenance program is coming soon. Create a Work Order in the meantime.')}><Plus size={15} /> Assign Task</button></>} />
+        actions={<><button className="btn ghost" onClick={() => setComparing(true)}><Download size={15} /> Compare Rev</button><button className="btn primary" disabled={!canWrite} title={canWrite ? '' : 'You lack write access to the Maintenance Program'} onClick={() => setAssigning('')}><Plus size={15} /> Assign Task</button></>} />
       <div className="panel fade-up">
         <PanelHead title="MPD Tasks" info="amp.tasks" icon={<ClipboardList size={15} className="tcyan" />} right={<span className="badge info">MPD Rev 18 active</span>} />
         <table className="tbl">
           <thead><tr><Th info="amp.col.ref">Task Ref</Th><Th info="amp.col.desc">Description</Th><Th info="amp.col.interval">Interval</Th><Th info="amp.col.rev">Revision</Th><Th info="amp.col.compliance">Fleet Compliance</Th><Th info="amp.col.status">Status</Th></tr></thead>
           <tbody>
             {tasks.map(t => (
-              <tr key={t.ref}>
+              <tr key={t.ref} onClick={() => canWrite && t.status === 'current' && setAssigning(t.ref)} style={{ cursor: canWrite && t.status === 'current' ? 'pointer' : 'default' }} title={canWrite && t.status === 'current' ? 'Click to assign this task to an aircraft' : ''}>
                 <td className="num hi">{t.ref}</td><td>{t.task}</td><td className="num">{t.interval}</td>
                 <td className="num muted">{t.rev}</td>
                 <td style={{ width: 160 }}><Bar value={t.compliance} color={t.compliance > 90 ? 'var(--green)' : t.compliance > 75 ? 'var(--amber)' : 'var(--red)'} /><span className="num muted" style={{ fontSize: 10.5 }}>{t.compliance}%</span></td>
@@ -376,6 +379,8 @@ export const AmpModule: React.FC = () => {
           </tbody>
         </table>
       </div>
+      {assigning !== null && <AssignTaskDrawer tasks={tasks} initialRef={assigning || undefined} onClose={() => setAssigning(null)} />}
+      {comparing && <CompareRevDrawer tasks={tasks} onClose={() => setComparing(false)} />}
     </div>
   );
 };

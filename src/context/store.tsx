@@ -106,6 +106,8 @@ interface Store extends State {
   addInvoice: (i: Omit<Invoice, 'id' | 'no' | 'createdBy' | 'amount'>) => string;
   updateInvoice: (id: string, patch: Partial<Invoice>) => void;
   scheduleInspection: (i: { aircraftId: string; programme: string; title: string; dueDate: string; assignee: string; notes: string }) => string;
+  installComponent: (c: { aircraftId: string; name: string; pn: string; sn: string; category: Component['category']; position: string; parentId: string | null; tbo: number; sinceOverhaul: number; lifeLimit: number | null; sinceNew: number }) => { ok: boolean; error?: string };
+  removeComponent: (id: string) => void;
   addUser: (u: Omit<User, 'id' | 'createdAt'>) => void;
   updateUser: (id: string, patch: Partial<User>) => void;
   removeUser: (id: string) => void;
@@ -425,6 +427,42 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return woId;
   };
 
+  const installComponent: Store['installComponent'] = (c) => {
+    const pn = c.pn.trim(), sn = c.sn.trim();
+    const same = state.components.find(x => x.pn.toLowerCase() === pn.toLowerCase() && x.sn.toLowerCase() === sn.toLowerCase());
+    if (same && same.aircraftId) {
+      const where = state.aircraft.find(a => a.id === same.aircraftId)?.registration ?? same.aircraftId;
+      return { ok: false, error: `Serial ${sn} of part ${pn} is already fitted to ${where}. Remove it there first.` };
+    }
+    const ac = state.aircraft.find(a => a.id === c.aircraftId);
+    if (!ac) return { ok: false, error: 'Choose an aircraft.' };
+    const life = c.lifeLimit ?? c.tbo;
+    const used = c.lifeLimit ? c.sinceNew : c.sinceOverhaul;
+    const pct = life ? (used / life) * 100 : 0;
+    const status: Component['status'] = pct >= 100 ? 'overdue' : pct > 85 ? 'due-soon' : 'airworthy';
+    setState(s => {
+      if (same) {
+        // a part that was taken off earlier goes back on with its history kept
+        return { ...s, components: s.components.map(x => x.id === same.id ? { ...x, aircraftId: c.aircraftId, parentId: c.parentId, position: c.position, installedHours: ac.totalHours, status } : x) };
+      }
+      const item: Component = {
+        id: `C${Date.now()}`, pn, sn, name: c.name.trim(), category: c.category, aircraftId: c.aircraftId,
+        parentId: c.parentId, position: c.position.trim() || '—', status, installedHours: ac.totalHours,
+        tbo: c.tbo, sinceOverhaul: c.sinceOverhaul, lifeLimit: c.lifeLimit, sinceNew: c.sinceNew,
+      };
+      return { ...s, components: [...s.components, item] };
+    });
+    audit('Installed component', `${c.name.trim()} · ${pn} / ${sn} · ${ac.registration}`);
+    return { ok: true };
+  };
+
+  const removeComponent: Store['removeComponent'] = (id) => {
+    const c = state.components.find(x => x.id === id);
+    if (!c) return;
+    setState(s => ({ ...s, components: s.components.map(x => (x.id === id || x.parentId === id) ? { ...x, aircraftId: null, parentId: null } : x) }));
+    audit('Removed component', `${c.name} · ${c.pn} / ${c.sn}`);
+  };
+
   const addUser: Store['addUser'] = (u) => {
     const user: User = { ...u, id: `U-${Date.now()}`, createdAt: new Date().toISOString().slice(0, 10) };
     setState(s => ({ ...s, users: [...s.users, user] }));
@@ -465,7 +503,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     users: scopedUsers,   // org-scoped — superadmins see all, org-admins see own org only
     currentUser, login, logout, can,
     logFlight, raiseDefect, closeDefect, createWorkOrder, moveWorkOrder, updateWorkOrder,
-    addPart, addResource, updateResource, addInvoice, updateInvoice, scheduleInspection,
+    addPart, addResource, updateResource, addInvoice, updateInvoice, scheduleInspection, installComponent, removeComponent,
     addUser, updateUser, removeUser,
     addOrganization, updateOrganization, removeOrganization,
     resetData,

@@ -46,4 +46,30 @@ export const formsInfo: Record<string, InfoEntry> = {
   'form.insp.assignee': { title: 'Assigned to', what: 'The engineer who will do it. Leave empty to assign it later on the work order.' },
   'form.insp.notes': { title: 'Notes', what: 'Extra detail for the person doing the job.' },
   'age.scheduled': { title: 'Scheduled Inspections', what: 'The inspections you have planned with Schedule Inspection.', see: 'One row per inspection with its aircraft, programme, due date, who has it and the work order number. Click a row to open the Work Orders board.', how: 'Status comes from the linked work order: Completed when it is Closed, In progress when it is being worked, Overdue when the due date has passed and it is not closed, otherwise Scheduled.' },
+
+  /* ---- Install Component ---- */
+  'form.comp': { title: 'Install Component', what: 'Records a part being fitted to an aircraft.', see: 'A form. Name the part, give its part and serial number, say where it sits and how its life is measured.', how: 'The part appears in the Components table for that aircraft straight away. From then on every flight you log adds its hours to the part. A part that was removed earlier goes back on with its old hours kept.' },
+  'form.comp.aircraft': { title: 'Aircraft', what: 'The aircraft the part is being fitted to.' },
+  'form.comp.name': { title: 'Component name', what: 'What the part is called, in plain words.', see: 'For example Hydraulic Pump.' },
+  'form.comp.pn': { title: 'Part number', what: 'The manufacturer\'s code for this type of part. Many parts can share one part number.' },
+  'form.comp.sn': { title: 'Serial number', what: 'The number that identifies this one physical part. AirSENS refuses a serial that is already fitted to an aircraft.' },
+  'form.comp.pos': { title: 'Position', what: 'Where on the aircraft the part is fitted.', see: 'For example HYD-A, ENG-1 or LH wing.' },
+  'form.comp.cat': { title: 'Category', what: 'Rotable parts are repaired and reused. Fixed parts stay with the aircraft. Consumable parts are used up.' },
+  'form.comp.parent': { title: 'Fitted inside', what: 'If the part sits inside a bigger assembly, such as a pump inside an engine, pick that assembly here.', how: 'The part is then tucked under it in the Components tree.' },
+  'form.comp.kind': { title: 'Life is measured by', what: 'Overhaul interval (TBO) means the part is overhauled every so many hours. Hard life limit means the part must be thrown away at a set number of hours.' },
+  'form.comp.limit': { title: 'Limit in hours', what: 'The overhaul interval or the life limit, whichever you chose.' },
+  'form.comp.used': { title: 'Hours already used', what: 'How many hours the part has already done. Use 0 for a new or freshly overhauled part.', how: 'The life bar is hours used divided by the limit. It turns amber above 65% and red above 85%. If it is already 85% or more, the status starts as Due Soon, and at 100% as Overdue.' },
+  'form.comp.detail': { title: 'Component details', what: 'Everything recorded about one part.', see: 'Where it is fitted, how much life it has used and how much is left.', how: 'Hours left is the limit minus the hours used. Remove from aircraft takes the part off but keeps its record, so it can be fitted again.' },
+
+  /* ---- Assign Task (Maintenance Program) ---- */
+  'form.mpd': { title: 'Assign Task', what: 'Turns a task from the maintenance programme into a job on one aircraft.', see: 'A form. Pick the task and the aircraft, then a due date and who does it.', how: 'AirSENS opens a work order in Backlog titled [MPD] with the task reference. It appears on the Work Orders board. If the same task is already open on that aircraft, it refuses to add a second one.' },
+  'form.mpd.task': { title: 'Programme task', what: 'Which MPD task to do. Only tasks from the current revision are listed. Superseded tasks are left out.' },
+  'form.mpd.aircraft': { title: 'Aircraft', what: 'The aircraft the task will be done on.' },
+  'form.mpd.due': { title: 'Due date', what: 'When the job must be finished.' },
+  'form.mpd.hours': { title: 'Estimated hours', what: 'Your guess at the man-hours the job will take. Actual hours are logged on the work order later.' },
+  'form.mpd.assignee': { title: 'Assigned to', what: 'The engineer responsible. Leave it empty and the work order shows Unassigned.' },
+
+  /* ---- Compare Rev ---- */
+  'form.mpdcmp': { title: 'Compare Revisions', what: 'Shows which tasks each revision of the planning document holds, side by side.', see: 'Two lists, one for each revision you choose.', how: 'Built from the Revision column of the task list on this page. The list is sample data for now.' },
+  'form.mpdcmp.pick': { title: 'From and To', what: 'The older revision and the newer one you want to compare.' },
 };

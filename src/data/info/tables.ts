@@ -282,7 +282,7 @@ export const tablesInfo: Record<string, InfoEntry> = {
   'amp.page': {
     title: 'Aircraft Maintenance Program (AMP)',
     what: 'The AMP is the plan of routine maintenance for your aircraft. It is built from the manufacturer\'s Maintenance Planning Document, called the MPD, which lists every task and how often it must be done.',
-    see: 'A table of tasks with how often each one is due and how much of your fleet is up to date. Compare Rev and Assign Task are coming soon.',
+    see: 'A table of tasks with how often each one is due and how much of your fleet is up to date. Assign Task turns a task into a work order. Click a current task to start that. Compare Rev shows what each revision holds.',
     how: 'Each row comes from the task list inside AirSENS.',
     note: SAMPLE,
   },

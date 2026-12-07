@@ -17,7 +17,7 @@ export const componentsInfo: Record<string, InfoEntry> = {
   'comp.col.name': {
     title: 'Component',
     what: 'The name of the part or assembly.',
-    see: 'A small arrow means there are parts inside it. Click the row to open or close them. Parts inside are shown a little further to the right, like folders in a file list.',
+    see: 'A small arrow means there are parts inside it. Click the small arrow to open or close them. Click the row itself to see the details of that part. Parts inside are shown a little further to the right, like folders in a file list.',
     how: 'The nesting comes from each part being linked to the assembly it belongs to.',
   },
   'comp.col.pn': {
@@ -52,9 +52,9 @@ export const componentsInfo: Record<string, InfoEntry> = {
   },
   'comp.install': {
     title: 'Install Component',
-    what: 'Will be the button for recording a part being fitted to or taken off an aircraft.',
-    see: 'For now it only shows a "coming soon" message.',
-    how: 'Not switched on yet. In the meantime, hours are still added to installed parts automatically when you log flights.',
+    what: 'The button for recording a part being fitted to an aircraft.',
+    see: 'A side panel with a form. It is greyed out if you only have view access.',
+    how: 'The new part appears in the table at once and starts collecting hours from every flight you log. To take a part off, click its row and press Remove from aircraft.',
   },
 
   /* ---------------- Fleet Planning ---------------- */

@@ -3,12 +3,14 @@ import { Boxes, ChevronRight, ChevronDown, Plus } from 'lucide-react';
 import { PageHeader, StatusBadge, Bar, Th } from '../components/ui';
 import { InfoTip } from '../components/InfoTip';
 import { useStore } from '../context/store';
-import { useToast } from '../components/Toast';
 import type { Component } from '../data/types';
+import { InstallComponentDrawer, ComponentDetailDrawer } from './MroDrawers';
 
 export const ComponentsModule: React.FC = () => {
-  const { components, aircraft } = useStore();
-  const toast = useToast();
+  const { components, aircraft, can } = useStore();
+  const [installing, setInstalling] = useState(false);
+  const [sel, setSel] = useState<string | null>(null);
+  const canWrite = can('components', 'write');
   const [acId, setAcId] = useState(() => aircraft[0]?.id ?? '');
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const list = components.filter(c => c.aircraftId === acId);
@@ -22,10 +24,10 @@ export const ComponentsModule: React.FC = () => {
     const pct = life ? (used / life) * 100 : 0;
     return (
       <>
-        <tr onClick={() => kids.length && setOpen(o => ({ ...o, [c.id]: !o[c.id] }))}>
+        <tr onClick={() => setSel(c.id)} tabIndex={0} onKeyDown={e => { if (e.key === 'Enter') setSel(c.id); }} style={{ cursor: 'pointer' }}>
           <td>
             <div className="row gap-8" style={{ paddingLeft: depth * 22 }}>
-              {kids.length ? (open[c.id] ? <ChevronDown size={15} className="muted" /> : <ChevronRight size={15} className="muted" />) : <span style={{ width: 15 }} />}
+              {kids.length ? <span role="button" aria-label="Open or close the parts inside" onClick={e => { e.stopPropagation(); setOpen(o => ({ ...o, [c.id]: !o[c.id] })); }} style={{ display: 'inline-flex' }}>{open[c.id] ? <ChevronDown size={15} className="muted" /> : <ChevronRight size={15} className="muted" />}</span> : <span style={{ width: 15 }} />}
               <Boxes size={15} className={depth === 0 ? 'tcyan' : 'muted'} />
               <span className="hi" style={{ fontWeight: depth === 0 ? 600 : 400 }}>{c.name}</span>
             </div>
@@ -48,7 +50,7 @@ export const ComponentsModule: React.FC = () => {
     <div>
       <PageHeader eyebrow="CAMO · Airworthiness" title="Component Management"
         sub="Hierarchical assembly tree with service-life and overhaul tracking." info="comp.page"
-        actions={<><button className="btn primary" onClick={() => toast.push('Component install/removal tracking is coming soon. Hours already roll into installed components automatically when you log flights.')}><Plus size={15} /> Install Component</button><InfoTip k="comp.install" size={14} /></>} />
+        actions={<><button className="btn primary" disabled={!canWrite} title={canWrite ? '' : 'You lack write access to Components'} onClick={() => setInstalling(true)}><Plus size={15} /> Install Component</button><InfoTip k="comp.install" size={14} /></>} />
 
       <div className="row gap-8 wrap" style={{ marginBottom: 16 }}>
         <span className="eyebrow" style={{ alignSelf: 'center' }}>Aircraft</span>
@@ -67,6 +69,8 @@ export const ComponentsModule: React.FC = () => {
           </tbody>
         </table>
       </div>
+      {installing && <InstallComponentDrawer aircraftId={acId} onClose={() => setInstalling(false)} />}
+      {sel && <ComponentDetailDrawer id={sel} onClose={() => setSel(null)} />}
     </div>
   );
 };
