@@ -5,6 +5,7 @@ import {
 } from 'recharts';
 import { Gauge, Cpu, TrendingUp, AlertTriangle, Sliders } from 'lucide-react';
 import { PageHeader, PanelHead } from '../components/ui';
+import { InfoTip } from '../components/InfoTip';
 import { computeAF, projectCostCurve, type AFInputs } from '../lib/amplification';
 
 const tooltipStyle = {
@@ -16,11 +17,11 @@ const BAND_COLOR: Record<string, string> = {
   optimal: 'var(--green)', elevated: 'var(--cyan)', high: 'var(--amber)', severe: 'var(--red)',
 };
 
-const Slider: React.FC<{ label: string; value: number; min: number; max: number; step: number; unit?: string; onChange: (v: number) => void }> =
-  ({ label, value, min, max, step, unit, onChange }) => (
+const Slider: React.FC<{ info?: string; label: string; value: number; min: number; max: number; step: number; unit?: string; onChange: (v: number) => void }> =
+  ({ info, label, value, min, max, step, unit, onChange }) => (
   <div style={{ marginBottom: 18 }}>
     <div className="row between" style={{ marginBottom: 8 }}>
-      <span className="eyebrow" style={{ color: 'var(--text)' }}>{label}</span>
+      <span className="eyebrow" style={{ color: 'var(--text)', display: 'flex', alignItems: 'center' }}>{label}{info && <InfoTip k={info} size={12} />}</span>
       <span className="num tcyan" style={{ fontSize: 14, fontWeight: 600 }}>{value}{unit}</span>
     </div>
     <input type="range" min={min} max={max} step={step} value={value}
@@ -44,18 +45,18 @@ export const AmplificationModule: React.FC = () => {
   return (
     <div>
       <PageHeader eyebrow="Engineering · Analytical" title="Amplification Factor Engine"
-        sub="Translate operational load into fatigue amplification and projected maintenance cost." />
+        sub="Translate operational load into fatigue amplification and projected maintenance cost." info="af.page" />
 
       <div className="grid" style={{ gridTemplateColumns: '340px 1fr', alignItems: 'start' }}>
         {/* Inputs */}
         <div className="panel fade-up">
-          <PanelHead title="Operational Inputs" icon={<Sliders size={15} className="tcyan" />} />
+          <PanelHead title="Operational Inputs" info="af.inputs" icon={<Sliders size={15} className="tcyan" />} />
           <div style={{ padding: 20 }}>
-            <Slider label="Payload Ratio" value={inp.payloadRatio} min={0.3} max={1.2} step={0.01} onChange={set('payloadRatio')} />
-            <Slider label="Cycles / Day" value={inp.cyclesPerDay} min={1} max={14} step={1} onChange={set('cyclesPerDay')} />
-            <Slider label="Avg Sector" value={inp.avgSectorHrs} min={0.4} max={6} step={0.1} unit=" h" onChange={set('avgSectorHrs')} />
-            <Slider label="Load Factor" value={inp.loadFactor} min={0.3} max={1} step={0.01} onChange={set('loadFactor')} />
-            <Slider label="Env. Severity" value={inp.envSeverity} min={1} max={5} step={1} onChange={set('envSeverity')} />
+            <Slider label="Payload Ratio" info="af.in.payload" value={inp.payloadRatio} min={0.3} max={1.2} step={0.01} onChange={set('payloadRatio')} />
+            <Slider label="Cycles / Day" info="af.in.cycles" value={inp.cyclesPerDay} min={1} max={14} step={1} onChange={set('cyclesPerDay')} />
+            <Slider label="Avg Sector" info="af.in.sector" value={inp.avgSectorHrs} min={0.4} max={6} step={0.1} unit=" h" onChange={set('avgSectorHrs')} />
+            <Slider label="Load Factor" info="af.in.load" value={inp.loadFactor} min={0.3} max={1} step={0.01} onChange={set('loadFactor')} />
+            <Slider label="Env. Severity" info="af.in.env" value={inp.envSeverity} min={1} max={5} step={1} onChange={set('envSeverity')} />
             <div className="muted" style={{ fontSize: 11, marginTop: 4, lineHeight: 1.5 }}>
               Environment 1 = temperate hangar ops · 5 = coastal salt, high heat & dust exposure.
             </div>
@@ -66,7 +67,7 @@ export const AmplificationModule: React.FC = () => {
         <div className="col gap-16">
           <div className="grid" className="grid-3col">
             <div className="panel panel-pad ticks fade-up" style={{ animationDelay: '80ms' }}>
-              <div className="eyebrow row gap-8"><Gauge size={13} />Amplification</div>
+              <div className="eyebrow row gap-8"><Gauge size={13} />Amplification<InfoTip k="af.kpi.af" size={12} /></div>
               <div className="num" style={{ fontSize: 40, fontWeight: 800, color: BAND_COLOR[res.band], marginTop: 8, lineHeight: 1 }}>
                 {res.af.toFixed(2)}<span style={{ fontSize: 16, color: 'var(--text-dim)' }}>×</span>
               </div>
@@ -75,14 +76,14 @@ export const AmplificationModule: React.FC = () => {
               </div>
             </div>
             <div className="panel panel-pad ticks fade-up" style={{ animationDelay: '140ms' }}>
-              <div className="eyebrow row gap-8"><TrendingUp size={13} />Cost Multiplier</div>
+              <div className="eyebrow row gap-8"><TrendingUp size={13} />Cost Multiplier<InfoTip k="af.kpi.cost" size={12} /></div>
               <div className="num" style={{ fontSize: 40, fontWeight: 800, color: 'var(--text-hi)', marginTop: 8, lineHeight: 1 }}>
                 {res.costMultiplier}<span style={{ fontSize: 16, color: 'var(--text-dim)' }}>×</span>
               </div>
               <div className="muted" style={{ fontSize: 11.5, marginTop: 12 }}>vs baseline lifecycle</div>
             </div>
             <div className="panel panel-pad ticks fade-up" style={{ animationDelay: '200ms' }}>
-              <div className="eyebrow row gap-8"><AlertTriangle size={13} />Interval Adjust</div>
+              <div className="eyebrow row gap-8"><AlertTriangle size={13} />Interval Adjust<InfoTip k="af.kpi.interval" size={12} /></div>
               <div className="num" style={{ fontSize: 40, fontWeight: 800, color: res.intervalAdjustPct > 0 ? 'var(--amber)' : 'var(--green)', marginTop: 8, lineHeight: 1 }}>
                 {res.intervalAdjustPct > 0 ? '−' : ''}{Math.abs(res.intervalAdjustPct)}%
               </div>
@@ -92,7 +93,7 @@ export const AmplificationModule: React.FC = () => {
 
           <div className="grid" className="grid-2col">
             <div className="panel fade-up" style={{ animationDelay: '160ms' }}>
-              <PanelHead title="Fatigue Index" icon={<Cpu size={15} className="tcyan" />} />
+              <PanelHead title="Fatigue Index" info="af.fatigue" icon={<Cpu size={15} className="tcyan" />} />
               <div style={{ padding: 12, position: 'relative' }}>
                 <ResponsiveContainer width="100%" height={180}>
                   <RadialBarChart innerRadius="68%" outerRadius="100%" data={gaugeData} startAngle={220} endAngle={-40}>
@@ -110,7 +111,7 @@ export const AmplificationModule: React.FC = () => {
             </div>
 
             <div className="panel fade-up" style={{ animationDelay: '200ms' }}>
-              <PanelHead title="AF Drivers" icon={<Sliders size={15} className="tamber" />} />
+              <PanelHead title="AF Drivers" info="af.drivers" icon={<Sliders size={15} className="tamber" />} />
               <div style={{ padding: 18 }}>
                 {res.drivers.map(d => (
                   <div key={d.label} style={{ marginBottom: 14 }}>
@@ -128,7 +129,7 @@ export const AmplificationModule: React.FC = () => {
           </div>
 
           <div className="panel fade-up" style={{ animationDelay: '240ms' }}>
-            <PanelHead title="10-Year Maintenance Cost Projection" icon={<TrendingUp size={15} className="tcyan" />}
+            <PanelHead title="10-Year Maintenance Cost Projection" info="af.cost" icon={<TrendingUp size={15} className="tcyan" />}
               right={<span className="badge warn">+{totalExtra.toLocaleString()} units extra</span>} />
             <div style={{ padding: '16px 12px 8px' }}>
               <ResponsiveContainer width="100%" height={220}>
@@ -146,7 +147,7 @@ export const AmplificationModule: React.FC = () => {
           </div>
 
           <div className="panel panel-pad fade-up" style={{ animationDelay: '280ms', borderLeft: `3px solid ${BAND_COLOR[res.band]}` }}>
-            <div className="eyebrow row gap-8" style={{ color: BAND_COLOR[res.band] }}><AlertTriangle size={14} />Engineering Recommendation</div>
+            <div className="eyebrow row gap-8" style={{ color: BAND_COLOR[res.band] }}><AlertTriangle size={14} />Engineering Recommendation<InfoTip k="af.rec" size={12} /></div>
             <p style={{ marginTop: 8, fontSize: 13.5, color: 'var(--text-hi)', lineHeight: 1.55 }}>{res.recommendation}</p>
           </div>
         </div>

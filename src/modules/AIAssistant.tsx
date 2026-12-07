@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { MessageSquare, X, Send, Radar, Mail, Sparkles } from 'lucide-react';
 import { useStore } from '../context/store';
+import { InfoTip } from '../components/InfoTip';
 
 const SUPPORT_EMAIL = 'karib.aerospace@outlook.com';
 
@@ -134,7 +135,7 @@ export const AIAssistant: React.FC = () => {
               <Radar size={19} color="#04181a" />
             </div>
             <div>
-              <div className="row gap-8"><span className="hi" style={{ fontWeight: 700, fontSize: 14 }}>SENS Assistant</span><Sparkles size={13} className="tcyan" /></div>
+              <div className="row gap-8"><span className="hi" style={{ fontWeight: 700, fontSize: 14 }}>SENS Assistant</span><Sparkles size={13} className="tcyan" /><InfoTip k="sens.assistant" size={13} /></div>
               <div className="eyebrow" style={{ fontSize: 8.5 }}>AirSENS AI · always on</div>
             </div>
           </div>

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Plane, X, Gauge, Clock, RotateCw, Wrench, AlertTriangle, BookOpen, Activity } from 'lucide-react';
-import { PageHeader, StatusBadge, Bar } from '../components/ui';
+import { PageHeader, StatusBadge, Bar, Th } from '../components/ui';
+import { InfoTip } from '../components/InfoTip';
 import { useStore } from '../context/store';
 import { useLocation } from 'react-router-dom';
 import { LogFlightDrawer } from './LogFlight';
@@ -29,20 +30,21 @@ export const AircraftModule: React.FC = () => {
   return (
     <div>
       <PageHeader eyebrow="CAMO · Fleet" title="Aircraft Management"
-        sub="Core register of airframes, hours, cycles and airworthiness status." />
+        sub="Core register of airframes, hours, cycles and airworthiness status." info="aircraft.page" />
 
       <div className="row gap-8 wrap" style={{ marginBottom: 16 }}>
         {['all', 'airworthy', 'due-soon', 'overdue', 'aog'].map(f => (
           <button key={f} className={`btn sm ${filter === f ? 'primary' : 'ghost'}`}
             onClick={() => setFilter(f)} style={{ textTransform: 'capitalize' }}>{f.replace('-', ' ')}</button>
         ))}
+        <InfoTip k="aircraft.filters" size={14} />
       </div>
 
       <div className="panel fade-up">
         <table className="tbl">
           <thead><tr>
-            <th>Registration</th><th>Model</th><th>Owner</th><th>Base</th>
-            <th>Total Hrs</th><th>Cycles</th><th>Next Check</th><th>Status</th>
+            <Th info="aircraft.col.reg">Registration</Th><Th info="aircraft.col.model">Model</Th><Th info="aircraft.col.owner">Owner</Th><Th info="aircraft.col.base">Base</Th>
+            <Th info="aircraft.col.hours">Total Hrs</Th><Th info="aircraft.col.cycles">Cycles</Th><Th info="aircraft.col.next">Next Check</Th><Th info="aircraft.col.status">Status</Th>
           </tr></thead>
           <tbody>
             {list.map(a => (
@@ -93,7 +95,7 @@ const AircraftDrawer: React.FC<{ acId: string; onClose: () => void; canWrite: bo
         <div className="row between" style={{ padding: '18px 22px', borderBottom: '1px solid var(--line)', position: 'sticky', top: 0, background: 'var(--bg-panel)', zIndex: 2 }}>
           <div className="row gap-12">
             <div style={{ width: 42, height: 42, borderRadius: 10, background: 'var(--bg-elevated)', display: 'grid', placeItems: 'center' }}><Plane size={22} className="tcyan" /></div>
-            <div><div className="num hi" style={{ fontSize: 20, fontWeight: 700 }}>{ac.registration}</div><div className="muted" style={{ fontSize: 12.5 }}>{ac.model} {ac.variant} · MSN {ac.msn}</div></div>
+            <div><div className="num hi" style={{ fontSize: 20, fontWeight: 700 }}>{ac.registration}<InfoTip k="aircraft.drawer" size={14} /></div><div className="muted" style={{ fontSize: 12.5 }}>{ac.model} {ac.variant} · MSN {ac.msn}</div></div>
           </div>
           <button className="btn ghost sm" onClick={onClose} style={{ padding: 8 }}><X size={16} /></button>
         </div>
@@ -114,24 +116,25 @@ const AircraftDrawer: React.FC<{ acId: string; onClose: () => void; canWrite: bo
               onClick={() => setDefecting(true)} title={canDefect ? '' : 'You lack write access'}>
               <AlertTriangle size={16} /> Raise Defect
             </button>
+            <InfoTip k="aircraft.act" size={14} />
           </div>
 
           <div className="grid-2col" style={{ gap: 12, marginBottom: 20 }}>
             {[
-              { l: 'Airframe Hours', v: ac.totalHours.toLocaleString(), i: <Clock size={15} /> },
-              { l: 'Airframe Cycles', v: ac.totalCycles.toLocaleString(), i: <RotateCw size={15} /> },
-              { l: 'Daily Utilization', v: `${ac.utilizationDaily} h`, i: <Gauge size={15} /> },
-              { l: 'Last Flight', v: ac.lastFlight, i: <Activity size={15} /> },
+              { l: 'Airframe Hours', k: 'aircraft.tile.hours', v: ac.totalHours.toLocaleString(), i: <Clock size={15} /> },
+              { l: 'Airframe Cycles', k: 'aircraft.tile.cycles', v: ac.totalCycles.toLocaleString(), i: <RotateCw size={15} /> },
+              { l: 'Daily Utilization', k: 'aircraft.tile.util', v: `${ac.utilizationDaily} h`, i: <Gauge size={15} /> },
+              { l: 'Last Flight', k: 'aircraft.tile.last', v: ac.lastFlight, i: <Activity size={15} /> },
             ].map(s => (
               <div key={s.l} className="panel panel-pad" style={{ padding: 14 }}>
-                <div className="row gap-8 muted eyebrow" style={{ fontSize: 9 }}>{s.i}{s.l}</div>
+                <div className="row gap-8 muted eyebrow" style={{ fontSize: 9 }}>{s.i}{s.l}<InfoTip k={s.k} size={11} /></div>
                 <div className="num hi" style={{ fontSize: 20, fontWeight: 700, marginTop: 6 }}>{s.v}</div>
               </div>
             ))}
           </div>
 
           {/* Engines */}
-          <Section title="Engines" icon={<Gauge size={14} />} count={engs.length}>
+          <Section title="Engines" info="aircraft.engines" icon={<Gauge size={14} />} count={engs.length}>
             {engs.map(e => (
               <div key={e.id} className="row between" style={{ padding: '9px 0', borderBottom: '1px solid var(--line)', fontSize: 13 }}>
                 <div><span className="hi">#{e.position} {e.model}</span> <span className="muted num">· {e.sn}</span></div>
@@ -141,7 +144,7 @@ const AircraftDrawer: React.FC<{ acId: string; onClose: () => void; canWrite: bo
           </Section>
 
           {/* Maintenance program countdown */}
-          <Section title="Maintenance Program — Next Due" icon={<Wrench size={14} />} count={tasks.length}>
+          <Section title="Maintenance Program — Next Due" info="aircraft.program" icon={<Wrench size={14} />} count={tasks.length}>
             {tasks.map(t => (
               <div key={t.id} style={{ padding: '10px 0', borderBottom: '1px solid var(--line)' }}>
                 <div className="row between" style={{ fontSize: 12.5, marginBottom: 6 }}>
@@ -155,7 +158,7 @@ const AircraftDrawer: React.FC<{ acId: string; onClose: () => void; canWrite: bo
             ))}
           </Section>
 
-          <Section title="Open Work Orders" icon={<Wrench size={14} />} count={wos.length}>
+          <Section title="Open Work Orders" info="aircraft.wos" icon={<Wrench size={14} />} count={wos.length}>
             {wos.length ? wos.map(w => (
               <div key={w.id} className="row between" style={{ padding: '9px 0', borderBottom: '1px solid var(--line)', fontSize: 13 }}>
                 <div><span className="num tcyan">{w.wo}</span> <span className="muted">{w.title}</span></div>
@@ -164,7 +167,7 @@ const AircraftDrawer: React.FC<{ acId: string; onClose: () => void; canWrite: bo
             )) : <Empty text="No open work orders" />}
           </Section>
 
-          <Section title="Open Defects" icon={<AlertTriangle size={14} />} count={defs.length}>
+          <Section title="Open Defects" info="aircraft.defects" icon={<AlertTriangle size={14} />} count={defs.length}>
             {defs.length ? defs.map(d => (
               <div key={d.id} className="row between" style={{ padding: '9px 0', borderBottom: '1px solid var(--line)', fontSize: 13 }}>
                 <div><span className="num muted">ATA {d.ata}</span> {d.description}</div>
@@ -173,7 +176,7 @@ const AircraftDrawer: React.FC<{ acId: string; onClose: () => void; canWrite: bo
             )) : <Empty text="No open defects" />}
           </Section>
 
-          <Section title="Installed Components" icon={<Gauge size={14} />} count={comps.length}>
+          <Section title="Installed Components" info="aircraft.components" icon={<Gauge size={14} />} count={comps.length}>
             {comps.slice(0, 6).map(c => (
               <div key={c.id} className="row between" style={{ padding: '9px 0', borderBottom: '1px solid var(--line)', fontSize: 13 }}>
                 <div>{c.name} <span className="muted num">· {c.pn}</span></div>
@@ -190,11 +193,12 @@ const AircraftDrawer: React.FC<{ acId: string; onClose: () => void; canWrite: bo
   );
 };
 
-const Section: React.FC<{ title: string; icon: React.ReactNode; count: number; children: React.ReactNode }> = ({ title, icon, count, children }) => (
+const Section: React.FC<{ title: string; icon: React.ReactNode; count: number; children: React.ReactNode; info?: string }> = ({ title, icon, count, children, info }) => (
   <div style={{ marginBottom: 18 }}>
     <div className="row gap-8" style={{ marginBottom: 6 }}>
       <span className="eyebrow row gap-8" style={{ color: 'var(--text)' }}>{icon}{title}</span>
       <span className="badge muted" style={{ fontSize: 9 }}>{count}</span>
+      {info && <InfoTip k={info} size={12} />}
     </div>
     <div>{children}</div>
   </div>

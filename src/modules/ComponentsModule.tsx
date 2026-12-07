@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Boxes, ChevronRight, ChevronDown, Plus } from 'lucide-react';
-import { PageHeader, StatusBadge, Bar } from '../components/ui';
+import { PageHeader, StatusBadge, Bar, Th } from '../components/ui';
+import { InfoTip } from '../components/InfoTip';
 import { useStore } from '../context/store';
 import { useToast } from '../components/Toast';
 import type { Component } from '../data/types';
@@ -46,19 +47,20 @@ export const ComponentsModule: React.FC = () => {
   return (
     <div>
       <PageHeader eyebrow="CAMO · Airworthiness" title="Component Management"
-        sub="Hierarchical assembly tree with service-life and overhaul tracking."
-        actions={<button className="btn primary" onClick={() => toast.push('Component install/removal tracking is coming soon. Hours already roll into installed components automatically when you log flights.')}><Plus size={15} /> Install Component</button>} />
+        sub="Hierarchical assembly tree with service-life and overhaul tracking." info="comp.page"
+        actions={<><button className="btn primary" onClick={() => toast.push('Component install/removal tracking is coming soon. Hours already roll into installed components automatically when you log flights.')}><Plus size={15} /> Install Component</button><InfoTip k="comp.install" size={14} /></>} />
 
       <div className="row gap-8 wrap" style={{ marginBottom: 16 }}>
         <span className="eyebrow" style={{ alignSelf: 'center' }}>Aircraft</span>
         <select className="select" style={{ width: 260 }} value={acId} onChange={e => { setAcId(e.target.value); setOpen({}); }}>
           {aircraft.map(a => <option key={a.id} value={a.id}>{a.registration} — {a.model} {a.variant}</option>)}
         </select>
+        <InfoTip k="comp.picker" size={14} />
       </div>
 
       <div className="panel fade-up">
         <table className="tbl">
-          <thead><tr><th>Component</th><th>Part No.</th><th>Serial</th><th>Position</th><th>Life / Overhaul</th><th>Status</th></tr></thead>
+          <thead><tr><Th info="comp.col.name">Component</Th><Th info="comp.col.pn">Part No.</Th><Th info="comp.col.sn">Serial</Th><Th info="comp.col.pos">Position</Th><Th info="comp.col.life">Life / Overhaul</Th><Th info="comp.col.status">Status</Th></tr></thead>
           <tbody>
             {roots.length ? roots.map(c => <Row key={c.id} c={c} depth={0} />)
               : <tr><td colSpan={6} className="muted" style={{ textAlign: 'center', padding: 30 }}>No components installed on this aircraft.</td></tr>}

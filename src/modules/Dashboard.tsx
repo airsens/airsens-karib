@@ -5,7 +5,7 @@ import {
   PieChart, Pie, Cell, BarChart, Bar,
 } from 'recharts';
 import { Plane, Wrench, AlertTriangle, Package, TrendingUp, Activity, ArrowUpRight } from 'lucide-react';
-import { KpiCard, PageHeader, StatusBadge, PanelHead } from '../components/ui';
+import { KpiCard, PageHeader, StatusBadge, PanelHead, Th } from '../components/ui';
 import { useStore } from '../context/store';
 import { inventory as seedInventory, adsb as seedAdsb } from '../data/seed';
 
@@ -53,21 +53,21 @@ export const Dashboard: React.FC = () => {
 
   return (
     <div>
-      <PageHeader eyebrow="Operations · Live" title="Command Deck"
+      <PageHeader eyebrow="Operations · Live" title="Command Deck" info="dash.page"
         sub="Fleet airworthiness, maintenance load and reliability at a glance." />
 
       <div className="grid kpi-grid" style={{ marginBottom: 16 }}>
-        <KpiCard label="Fleet Size" value={KPI.fleetSize} sub={`${KPI.airworthy} airworthy now`} icon={<Plane size={18} />} delay={0} />
-        <KpiCard label="Aircraft on Ground" value={KPI.aog} sub="Immediate attention" accent="var(--red)" icon={<AlertTriangle size={18} />} delay={60} />
-        <KpiCard label="Open Work Orders" value={KPI.openWO} sub={`${workOrders.filter(w=>w.priority==='aog').length} critical`} accent="var(--amber)" icon={<Wrench size={18} />} delay={120} />
-        <KpiCard label="Open Defects" value={KPI.openDefects} sub={`${defects.filter(d=>d.severity==='critical'&&d.status!=='closed').length} critical`} accent="var(--violet)" icon={<Activity size={18} />} delay={180} />
-        <KpiCard label="Low Stock Items" value={KPI.lowStock} sub="Below minimum" accent="var(--blue)" icon={<Package size={18} />} delay={240} />
-        <KpiCard label="AD/SB Open" value={KPI.adsbOpen} sub="Compliance pending" accent="var(--cyan)" icon={<TrendingUp size={18} />} delay={300} />
+        <KpiCard label="Fleet Size" info="dash.kpi.fleetSize" value={KPI.fleetSize} sub={`${KPI.airworthy} airworthy now`} icon={<Plane size={18} />} delay={0} />
+        <KpiCard label="Aircraft on Ground" info="dash.kpi.aog" value={KPI.aog} sub="Immediate attention" accent="var(--red)" icon={<AlertTriangle size={18} />} delay={60} />
+        <KpiCard label="Open Work Orders" info="dash.kpi.openWO" value={KPI.openWO} sub={`${workOrders.filter(w=>w.priority==='aog').length} critical`} accent="var(--amber)" icon={<Wrench size={18} />} delay={120} />
+        <KpiCard label="Open Defects" info="dash.kpi.openDefects" value={KPI.openDefects} sub={`${defects.filter(d=>d.severity==='critical'&&d.status!=='closed').length} critical`} accent="var(--violet)" icon={<Activity size={18} />} delay={180} />
+        <KpiCard label="Low Stock Items" info="dash.kpi.lowStock" value={KPI.lowStock} sub="Below minimum" accent="var(--blue)" icon={<Package size={18} />} delay={240} />
+        <KpiCard label="AD/SB Open" info="dash.kpi.adsb" value={KPI.adsbOpen} sub="Compliance pending" accent="var(--cyan)" icon={<TrendingUp size={18} />} delay={300} />
       </div>
 
       <div className="grid-chart" style={{ marginBottom: 16 }}>
         <div className="panel fade-up" style={{ animationDelay: '120ms' }}>
-          <PanelHead title="Fleet Utilization — 30 days" icon={<Activity size={15} className="tcyan" />}
+          <PanelHead title="Fleet Utilization — 30 days" info="dash.util" icon={<Activity size={15} className="tcyan" />}
             right={<span className="badge muted">block hours / day</span>} />
           <div style={{ padding: '16px 12px 8px' }}>
             <ResponsiveContainer width="100%" height={240}>
@@ -89,7 +89,7 @@ export const Dashboard: React.FC = () => {
         </div>
 
         <div className="panel fade-up" style={{ animationDelay: '180ms' }}>
-          <PanelHead title="Fleet Status" icon={<Plane size={15} className="tgreen" />} />
+          <PanelHead title="Fleet Status" info="dash.status" icon={<Plane size={15} className="tgreen" />} />
           <div style={{ padding: 16 }}>
             <ResponsiveContainer width="100%" height={170}>
               <PieChart>
@@ -113,10 +113,10 @@ export const Dashboard: React.FC = () => {
 
       <div className="grid-chart-alt" style={{ marginBottom: 16 }}>
         <div className="panel fade-up" style={{ animationDelay: '220ms' }}>
-          <PanelHead title="Priority Aircraft" icon={<AlertTriangle size={15} className="tamber" />}
+          <PanelHead title="Priority Aircraft" info="dash.priority" icon={<AlertTriangle size={15} className="tamber" />}
             right={<button className="btn ghost sm" onClick={() => nav('/aircraft')}>View all <ArrowUpRight size={14} /></button>} />
           <table className="tbl">
-            <thead><tr><th>Reg</th><th>Model</th><th>Next Check</th><th>Due</th><th>Status</th></tr></thead>
+            <thead><tr><Th info="dash.col.reg">Reg</Th><Th info="dash.col.model">Model</Th><Th info="dash.col.nextCheck">Next Check</Th><Th info="dash.col.due">Due</Th><Th info="dash.col.status">Status</Th></tr></thead>
             <tbody>
               {priorityAircraft.map(a => (
                 <tr key={a.id} onClick={() => nav('/aircraft')}>
@@ -132,7 +132,7 @@ export const Dashboard: React.FC = () => {
         </div>
 
         <div className="panel fade-up" style={{ animationDelay: '260ms' }}>
-          <PanelHead title="Work Order Pipeline" icon={<Wrench size={15} className="tcyan" />} />
+          <PanelHead title="Work Order Pipeline" info="dash.pipeline" icon={<Wrench size={15} className="tcyan" />} />
           <div style={{ padding: '16px 12px 8px' }}>
             <ResponsiveContainer width="100%" height={210}>
               <BarChart data={woByState} layout="vertical" margin={{ left: 18 }}>

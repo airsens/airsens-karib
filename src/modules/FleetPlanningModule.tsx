@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { CalendarRange, Plane } from 'lucide-react';
 import { PageHeader } from '../components/ui';
 import { useStore } from '../context/store';
+import { InfoTip } from '../components/InfoTip';
 
 const HORIZONS = [30, 60, 90] as const;
 
@@ -21,19 +22,19 @@ export const FleetPlanningModule: React.FC = () => {
   return (
     <div>
       <PageHeader eyebrow="CAMO · Forecast" title="Fleet Planning"
-        sub="Predictive maintenance forecast across the fleet, driven by utilization & intervals."
-        actions={HORIZONS.map(h => (
+        sub="Predictive maintenance forecast across the fleet, driven by utilization & intervals." info="plan.page"
+        actions={<>{HORIZONS.map(h => (
           <button key={h} className={`btn sm ${horizon === h ? 'primary' : 'ghost'}`} onClick={() => setHorizon(h)}>{h} days</button>
-        ))} />
+        ))}<InfoTip k="plan.horizon" size={14} /></>} />
 
       <div className="panel fade-up">
-        <div className="panel-head"><h3><CalendarRange size={15} className="tcyan" />Maintenance Forecast — next {horizon} days</h3>
+        <div className="panel-head"><h3><CalendarRange size={15} className="tcyan" />Maintenance Forecast — next {horizon} days<InfoTip k="plan.forecast" /></h3>
           <span className="badge muted">{rows.length} events</span></div>
 
         <div style={{ padding: 18, overflowX: 'auto' }}>
           {/* timeline header */}
           <div style={{ display: 'grid', gridTemplateColumns: '200px 1fr', gap: 12, marginBottom: 10 }}>
-            <div className="eyebrow">Aircraft</div>
+            <div className="eyebrow" style={{ display: 'flex', alignItems: 'center' }}>Aircraft<InfoTip k="plan.bar" size={12} /></div>
             <div style={{ position: 'relative', height: 18 }}>
               {ticks.map(t => (
                 <div key={t} className="num muted" style={{ position: 'absolute', left: `${(t / horizon) * 100}%`, fontSize: 10 }}>

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, BookOpen, Plane, ArrowRight, Check, Lock, PenLine } from 'lucide-react';
 import { useStore } from '../context/store';
+import { InfoTip } from '../components/InfoTip';
 
 const BASES = ['TNCM', 'TJSJ', 'MKJP', 'TBPB', 'TTPP', 'MDPC', 'TFFR', 'TFFF', 'TUPJ', 'TISX'];
 
@@ -83,7 +84,7 @@ export const LogFlightDrawer: React.FC<{ aircraftId: string; onClose: () => void
               <BookOpen size={20} className="tcyan" />
             </div>
             <div>
-              <div className="hi" style={{ fontSize: 17, fontWeight: 700 }}>Electronic Tech Log</div>
+              <div className="hi" style={{ fontSize: 17, fontWeight: 700 }}>Electronic Tech Log<InfoTip k="log.page" size={14} /></div>
               <div className="muted num" style={{ fontSize: 12.5 }}>{ac?.registration} · {ac?.model}</div>
             </div>
           </div>
@@ -108,22 +109,22 @@ export const LogFlightDrawer: React.FC<{ aircraftId: string; onClose: () => void
         {/* STEP 1 — Flight Details */}
         {step === 'flight' && (
           <div style={{ padding: 22 }}>
-            <Field label="Date"><input className="input" type="date" value={date} onChange={e => setDate(e.target.value)} /></Field>
+            <Field label="Date" info="log.date"><input className="input" type="date" value={date} onChange={e => setDate(e.target.value)} /></Field>
             <div className="grid" style={{ gridTemplateColumns: '1fr auto 1fr', gap: 10, alignItems: 'end' }}>
-              <Field label="From"><select className="select" value={from} onChange={e => setFrom(e.target.value)}>{BASES.map(b => <option key={b}>{b}</option>)}</select></Field>
+              <Field label="From" info="log.from"><select className="select" value={from} onChange={e => setFrom(e.target.value)}>{BASES.map(b => <option key={b}>{b}</option>)}</select></Field>
               <ArrowRight size={16} className="muted" style={{ marginBottom: 11 }} />
-              <Field label="To"><select className="select" value={to} onChange={e => setTo(e.target.value)}>{BASES.map(b => <option key={b}>{b}</option>)}</select></Field>
+              <Field label="To" info="log.to"><select className="select" value={to} onChange={e => setTo(e.target.value)}>{BASES.map(b => <option key={b}>{b}</option>)}</select></Field>
             </div>
             <div className="grid-2col" style={{ gap: 12 }}>
-              <Field label="Block Hours"><input className="input num" type="number" step="0.1" value={blockHours} onChange={e => setBlockHours(e.target.value)} /></Field>
-              <Field label="Landings / Cycles"><input className="input num" type="number" value={cycles} onChange={e => setCycles(e.target.value)} /></Field>
-              <Field label="Payload (kg)"><input className="input num" type="number" value={payloadKg} onChange={e => setPayloadKg(e.target.value)} /></Field>
-              <Field label="Load Factor (%)"><input className="input num" type="number" value={loadFactor} onChange={e => setLoadFactor(e.target.value)} /></Field>
+              <Field label="Block Hours" info="log.block"><input className="input num" type="number" step="0.1" value={blockHours} onChange={e => setBlockHours(e.target.value)} /></Field>
+              <Field label="Landings / Cycles" info="log.cycles"><input className="input num" type="number" value={cycles} onChange={e => setCycles(e.target.value)} /></Field>
+              <Field label="Payload (kg)" info="log.payload"><input className="input num" type="number" value={payloadKg} onChange={e => setPayloadKg(e.target.value)} /></Field>
+              <Field label="Load Factor (%)" info="log.load"><input className="input num" type="number" value={loadFactor} onChange={e => setLoadFactor(e.target.value)} /></Field>
             </div>
 
             {/* Live rollup preview */}
             <div className="panel panel-pad" style={{ background: 'var(--bg-deep)', marginTop: 6, marginBottom: 18 }}>
-              <div className="eyebrow" style={{ marginBottom: 12 }}>After this entry</div>
+              <div className="eyebrow" style={{ marginBottom: 12, display: 'flex', alignItems: 'center' }}>After this entry<InfoTip k="log.rollup" size={12} /></div>
               <Row l="Airframe Hours" a={ac.totalHours} b={+(ac.totalHours + bh).toFixed(1)} />
               <Row l="Airframe Cycles" a={ac.totalCycles} b={ac.totalCycles + cy} />
               {engs.map(e => <Row key={e.id} l={`Engine #${e.position} Hrs`} a={e.hours} b={+(e.hours + bh).toFixed(1)} />)}
@@ -135,9 +136,12 @@ export const LogFlightDrawer: React.FC<{ aircraftId: string; onClose: () => void
             <button className="btn primary" style={{ width: '100%', justifyContent: 'center', padding: 12, marginBottom: 10 }} onClick={submitFlight}>
               <PenLine size={16} /> Continue to Sign-Off
             </button>
-            <button className="btn ghost" style={{ width: '100%', justifyContent: 'center', padding: 10, fontSize: 12 }} onClick={skipSignatures}>
-              Skip signatures (log without ETL)
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+              <button className="btn ghost" style={{ width: '100%', justifyContent: 'center', padding: 10, fontSize: 12 }} onClick={skipSignatures}>
+                Skip signatures (log without ETL)
+              </button>
+              <InfoTip k="log.skip" size={14} />
+            </div>
           </div>
         )}
 
@@ -154,14 +158,14 @@ export const LogFlightDrawer: React.FC<{ aircraftId: string; onClose: () => void
               <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'rgba(77,143,255,.12)', border: '1px solid var(--blue)', display: 'grid', placeItems: 'center', margin: '0 auto 12px' }}>
                 <PenLine size={24} className="tblue" />
               </div>
-              <div className="hi" style={{ fontSize: 16, fontWeight: 700 }}>Captain / Commander Sign-Off</div>
+              <div className="hi" style={{ fontSize: 16, fontWeight: 700 }}>Captain / Commander Sign-Off<InfoTip k="log.captain" size={14} /></div>
               <div className="muted" style={{ fontSize: 12.5, marginTop: 4 }}>I certify this flight was conducted in accordance with all applicable regulations.</div>
             </div>
 
             <Field label="Captain's Name">
               <input className="input" placeholder="Full name" value={captainName} onChange={e => setCaptainName(e.target.value)} />
             </Field>
-            <Field label="PIN (4+ digits)">
+            <Field label="PIN (4+ digits)" info="log.pin">
               <input className="input num" type="password" placeholder="Enter PIN" maxLength={8} value={captainPin} onChange={e => setCaptainPin(e.target.value.replace(/\D/g,''))} />
             </Field>
             <div className="muted" style={{ fontSize: 11.5, marginBottom: 18, lineHeight: 1.6, padding: '8px 12px', background: 'var(--bg-deep)', borderRadius: 8 }}>
@@ -187,17 +191,17 @@ export const LogFlightDrawer: React.FC<{ aircraftId: string; onClose: () => void
               <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'rgba(47,230,224,.12)', border: '1px solid var(--cyan)', display: 'grid', placeItems: 'center', margin: '0 auto 12px' }}>
                 <Lock size={24} className="tcyan" />
               </div>
-              <div className="hi" style={{ fontSize: 16, fontWeight: 700 }}>Engineer Countersignature</div>
+              <div className="hi" style={{ fontSize: 16, fontWeight: 700 }}>Engineer Countersignature<InfoTip k="log.engineer" size={14} /></div>
               <div className="muted" style={{ fontSize: 12.5, marginTop: 4 }}>I certify this entry is accurate and the aircraft is released to service.</div>
             </div>
 
             <div className="panel panel-pad" style={{ marginBottom: 18, background: 'var(--bg-deep)' }}>
-              <div className="eyebrow" style={{ fontSize: 9, marginBottom: 4 }}>Signing as</div>
+              <div className="eyebrow" style={{ fontSize: 9, marginBottom: 4, display: 'flex', alignItems: 'center' }}>Signing as<InfoTip k="log.signing" size={11} /></div>
               <div className="hi" style={{ fontSize: 14, fontWeight: 600 }}>{currentUser?.name}</div>
               <div className="muted" style={{ fontSize: 12 }}>{currentUser?.title} · {(currentUser as any)?.licenceType} {currentUser?.licenseNo}</div>
             </div>
 
-            <Field label="Engineer PIN (4+ digits)">
+            <Field label="Engineer PIN (4+ digits)" info="log.pin">
               <input className="input num" type="password" placeholder="Enter your PIN" maxLength={8} value={engineerPin} onChange={e => setEngineerPin(e.target.value.replace(/\D/g,''))} />
             </Field>
             <div className="muted" style={{ fontSize: 11.5, marginBottom: 18, lineHeight: 1.6, padding: '8px 12px', background: 'var(--bg-deep)', borderRadius: 8 }}>
@@ -232,9 +236,9 @@ export const LogFlightDrawer: React.FC<{ aircraftId: string; onClose: () => void
   );
 };
 
-const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+const Field: React.FC<{ label: string; children: React.ReactNode; info?: string }> = ({ label, children, info }) => (
   <div style={{ marginBottom: 14 }}>
-    <div className="eyebrow" style={{ marginBottom: 8 }}>{label}</div>
+    <div className="eyebrow" style={{ marginBottom: 8, display: 'flex', alignItems: 'center' }}>{label}{info && <InfoTip k={info} size={12} />}</div>
     {children}
   </div>
 );

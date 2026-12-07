@@ -104,19 +104,19 @@ export const ReliabilityModule: React.FC = () => {
   return (
     <div>
       <PageHeader eyebrow="CAMO · Analytics" title="Reliability Analysis"
-        sub="Fleet reliability KPIs computed from historical logs and defect data."
+        sub="Fleet reliability KPIs computed from historical logs and defect data." info="rel.page"
         actions={<><button className="btn ghost" onClick={exportCsv}><Download size={15} /> Excel (CSV)</button><button className="btn primary" onClick={exportPdf}><Download size={15} /> PDF Report</button></>} />
 
       <div className="grid kpi-grid" style={{ marginBottom: 16 }}>
-        <KpiCard label="Dispatch Reliability" value={`${(+dispatchRel * 100).toFixed(1)}%`} sub="Rolling 90 days" accent="var(--green)" icon={<Gauge size={18} />} />
-        <KpiCard label="Open Defects" value={defects.filter(d => d.status !== 'closed').length} sub="Across fleet" accent="var(--amber)" icon={<Activity size={18} />} delay={60} />
-        <KpiCard label="Critical Defects" value={defects.filter(d => d.severity === 'critical' && d.status !== 'closed').length} sub="Require action" accent="var(--red)" icon={<TrendingDown size={18} />} delay={120} />
-        <KpiCard label="Tracked Components" value={components.length} sub="With life data" accent="var(--cyan)" icon={<Gauge size={18} />} delay={180} />
+        <KpiCard label="Dispatch Reliability" info="rel.kpi.dispatch" value={`${(+dispatchRel * 100).toFixed(1)}%`} sub="Rolling 90 days" accent="var(--green)" icon={<Gauge size={18} />} />
+        <KpiCard label="Open Defects" info="rel.kpi.open" value={defects.filter(d => d.status !== 'closed').length} sub="Across fleet" accent="var(--amber)" icon={<Activity size={18} />} delay={60} />
+        <KpiCard label="Critical Defects" info="rel.kpi.critical" value={defects.filter(d => d.severity === 'critical' && d.status !== 'closed').length} sub="Require action" accent="var(--red)" icon={<TrendingDown size={18} />} delay={120} />
+        <KpiCard label="Tracked Components" info="rel.kpi.components" value={components.length} sub="With life data" accent="var(--cyan)" icon={<Gauge size={18} />} delay={180} />
       </div>
 
       <div className="grid-2col" style={{ marginBottom: 16 }}>
         <div className="panel fade-up">
-          <PanelHead title="Defects by ATA Chapter" icon={<Activity size={15} className="tamber" />} />
+          <PanelHead title="Defects by ATA Chapter" info="rel.ata" icon={<Activity size={15} className="tamber" />} />
           <div style={{ padding: '16px 12px 8px' }}>
             <ResponsiveContainer width="100%" height={240}>
               <BarChart data={ataData}>
@@ -131,7 +131,7 @@ export const ReliabilityModule: React.FC = () => {
         </div>
 
         <div className="panel fade-up" style={{ animationDelay: '80ms' }}>
-          <PanelHead title="Defect Trend" icon={<TrendingDown size={15} className="tcyan" />} />
+          <PanelHead title="Defect Trend" info="rel.trend" icon={<TrendingDown size={15} className="tcyan" />} />
           <div style={{ padding: '16px 12px 8px' }}>
             <ResponsiveContainer width="100%" height={240}>
               <LineChart data={trend}>
@@ -147,7 +147,7 @@ export const ReliabilityModule: React.FC = () => {
       </div>
 
       <div className="panel fade-up" style={{ animationDelay: '120ms' }}>
-        <PanelHead title="MTBUR by Component Family (hours)" icon={<Gauge size={15} className="tgreen" />} />
+        <PanelHead title="MTBUR by Component Family (hours)" info="rel.mtbur" icon={<Gauge size={15} className="tgreen" />} />
         <div style={{ padding: '16px 12px 8px' }}>
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={mtbur} layout="vertical" margin={{ left: 30 }}>

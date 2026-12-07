@@ -4,7 +4,8 @@ import {
   Mail, Globe, Plane, AlertTriangle, BarChart3, Settings, Trash2,
   Eye, Lock, Unlock, Send, ChevronRight,
 } from 'lucide-react';
-import { PageHeader, KpiCard, PanelHead } from '../components/ui';
+import { PageHeader, KpiCard, PanelHead, Th } from '../components/ui';
+import { InfoTip } from '../components/InfoTip';
 import { useStore } from '../context/store';
 import { useToast } from '../components/Toast';
 import type { Organization, User } from '../data/types';
@@ -33,16 +34,16 @@ export const ControlTower: React.FC = () => {
       <PageHeader
         eyebrow="AirSENS Platform"
         title="Control Tower"
-        sub="Platform-wide organisation management, user oversight and analytics. Visible only to Rilwan & Promise."
-        actions={tab === 'orgs' ? <button className="btn primary" onClick={() => setOrgDrawer('new')}><Plus size={15} /> Add Organisation</button> : undefined}
+        sub="Platform-wide organisation management, user oversight and analytics. Visible only to Rilwan & Promise." info="ct.page"
+        actions={tab === 'orgs' ? <><button className="btn primary" onClick={() => setOrgDrawer('new')}><Plus size={15} /> Add Organisation</button><InfoTip k="ct.add" size={13} /></> : undefined}
       />
 
       {/* Platform KPIs */}
       <div className="grid kpi-grid" style={{ marginBottom: 18 }}>
-        <KpiCard label="Organisations" value={organizations.length} sub={`${activeOrgs} active · ${pendingOrgs} pending`} icon={<Building2 size={18} />} accent="var(--cyan)" />
-        <KpiCard label="Total Users" value={totalUsers} sub="Across all orgs" icon={<Users size={18} />} accent="var(--violet)" delay={60} />
-        <KpiCard label="Active Orgs" value={activeOrgs} sub="Fully onboarded" icon={<ShieldCheck size={18} />} accent="var(--green)" delay={120} />
-        <KpiCard label="Audit Events" value={audit.length} sub="This session" icon={<Activity size={18} />} accent="var(--amber)" delay={180} />
+        <KpiCard label="Organisations" info="ct.kpi.orgs" value={organizations.length} sub={`${activeOrgs} active · ${pendingOrgs} pending`} icon={<Building2 size={18} />} accent="var(--cyan)" />
+        <KpiCard label="Total Users" info="ct.kpi.users" value={totalUsers} sub="Across all orgs" icon={<Users size={18} />} accent="var(--violet)" delay={60} />
+        <KpiCard label="Active Orgs" info="ct.kpi.active" value={activeOrgs} sub="Fully onboarded" icon={<ShieldCheck size={18} />} accent="var(--green)" delay={120} />
+        <KpiCard label="Audit Events" info="ct.kpi.audit" value={audit.length} sub="This session" icon={<Activity size={18} />} accent="var(--amber)" delay={180} />
       </div>
 
       {/* Tab bar */}
@@ -52,11 +53,13 @@ export const ControlTower: React.FC = () => {
             <Icon size={14} />{l}
           </button>
         ))}
+        <InfoTip k="ct.tabs" size={13} />
         <div style={{ marginLeft: 'auto' }}>
           <button className="btn ghost sm" style={{ color: 'var(--red)', borderColor: 'rgba(255,77,94,.3)' }}
             onClick={() => { if (confirm('Reset ALL demo data? This cannot be undone.')) { resetData(); toast.push('Demo data reset.', 'success'); } }}>
             Reset Demo Data
           </button>
+          <InfoTip k="ct.reset" size={12} />
         </div>
       </div>
 
@@ -78,9 +81,9 @@ export const ControlTower: React.FC = () => {
                     </div>
                     <div>
                       <div className="row gap-10">
-                        <span className="hi" style={{ fontWeight: 700, fontSize: 15 }}>{org.name}</span>
-                        <span className="badge" style={{ color: PLAN_COLORS[org.plan], border: `1px solid ${PLAN_COLORS[org.plan]}`, background: 'transparent', fontSize: 9 }}>{org.plan}</span>
-                        <span className="badge" style={{ color: STATUS_COLORS[org.status], border: `1px solid ${STATUS_COLORS[org.status]}`, background: 'transparent', fontSize: 9 }}>{org.status}</span>
+                        <span className="hi" style={{ fontWeight: 700, fontSize: 15 }}>{org.name}</span><InfoTip k="ct.org.card" size={12} />
+                        <span className="badge" style={{ color: PLAN_COLORS[org.plan], border: `1px solid ${PLAN_COLORS[org.plan]}`, background: 'transparent', fontSize: 9 }}>{org.plan}</span><InfoTip k="ct.org.plan" size={11} />
+                        <span className="badge" style={{ color: STATUS_COLORS[org.status], border: `1px solid ${STATUS_COLORS[org.status]}`, background: 'transparent', fontSize: 9 }}>{org.status}</span><InfoTip k="ct.org.status" size={11} />
                       </div>
                       <div className="muted" style={{ fontSize: 12, marginTop: 3 }}>
                         {org.icaoPrefix} · {org.country} · {org.contactEmail}
@@ -90,11 +93,11 @@ export const ControlTower: React.FC = () => {
                   <div className="row gap-24">
                     <div style={{ textAlign: 'center' }}>
                       <div className="num hi" style={{ fontSize: 18, fontWeight: 700 }}>{usersUsed}/{org.maxUsers}</div>
-                      <div className="eyebrow" style={{ fontSize: 8 }}>Users</div>
+                      <div className="eyebrow" style={{ fontSize: 8, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Users<InfoTip k="ct.org.users" size={10} /></div>
                     </div>
                     <div style={{ textAlign: 'center' }}>
                       <div className="num hi" style={{ fontSize: 18, fontWeight: 700 }}>{adminUsed}/{org.maxAdmins}</div>
-                      <div className="eyebrow" style={{ fontSize: 8 }}>Admins</div>
+                      <div className="eyebrow" style={{ fontSize: 8, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Admins<InfoTip k="ct.org.admins" size={10} /></div>
                     </div>
                     <ChevronRight size={16} className="muted" style={{ transform: expanded ? 'rotate(90deg)' : 'none', transition: 'transform .2s' }} />
                   </div>
@@ -110,7 +113,7 @@ export const ControlTower: React.FC = () => {
                     {/* Users in this org */}
                     {members.length > 0 && (
                       <div style={{ marginBottom: 16 }}>
-                        <div className="eyebrow" style={{ marginBottom: 10 }}>Members</div>
+                        <div className="eyebrow" style={{ marginBottom: 10, display: 'flex', alignItems: 'center' }}>Members<InfoTip k="ct.org.members" size={12} /></div>
                         <div className="col gap-6">
                           {members.map(u => (
                             <div key={u.id} className="row between panel panel-pad" style={{ padding: '9px 14px' }}>
@@ -135,6 +138,7 @@ export const ControlTower: React.FC = () => {
                       <button className="btn sm ghost" onClick={() => setOrgDrawer(org)}>
                         <Settings size={14} /> Edit Quotas
                       </button>
+                      <InfoTip k="ct.org.edit" size={12} />
                       {org.status === 'active'
                         ? <button className="btn sm ghost" style={{ color: 'var(--amber)' }} onClick={() => { updateOrganization(org.id, { status: 'suspended' }); toast.push(`${org.name} suspended.`); }}>
                             <Lock size={14} /> Suspend
@@ -142,6 +146,7 @@ export const ControlTower: React.FC = () => {
                         : <button className="btn sm ghost" style={{ color: 'var(--green)' }} onClick={() => { updateOrganization(org.id, { status: 'active', activatedAt: new Date().toISOString().slice(0, 10) }); toast.push(`${org.name} activated.`, 'success'); }}>
                             <Unlock size={14} /> Activate
                           </button>}
+                      <InfoTip k="ct.org.suspend" size={12} />
                       <button className="btn sm ghost" onClick={() => {
                         const subject = encodeURIComponent(`Welcome to AirSENS — ${org.name}`);
                         const body = encodeURIComponent(`Dear ${org.name} team,\n\nYour AirSENS account is ready.\n\nLogin URL: https://airsens-karib-l8n2.vercel.app\nOrganisation: ${org.name}\n\nYour admin will send you your credentials.\n\nBest regards,\nRilwan Olowu\nKarib Aerospace · AirSENS`);
@@ -151,17 +156,18 @@ export const ControlTower: React.FC = () => {
                       }}>
                         <Send size={14} /> Send Invite
                       </button>
+                      <InfoTip k="ct.org.invite" size={12} />
                       {org.id !== 'ORG1' && (
-                        <button className="btn sm ghost" style={{ color: 'var(--red)', marginLeft: 'auto' }}
+                        <><button className="btn sm ghost" style={{ color: 'var(--red)', marginLeft: 'auto' }}
                           onClick={() => { if (confirm(`Remove ${org.name}? This cannot be undone.`)) { removeOrganization(org.id); toast.push(`${org.name} removed.`); } }}>
                           <Trash2 size={14} /> Remove
-                        </button>
+                        </button><InfoTip k="ct.org.remove" size={12} /></>
                       )}
                     </div>
 
                     {org.notes && (
                       <div className="muted" style={{ marginTop: 12, fontSize: 12, fontStyle: 'italic', padding: '8px 12px', background: 'var(--bg-deep)', borderRadius: 6, borderLeft: '2px solid var(--line-bright)' }}>
-                        📝 {org.notes}
+                        📝 {org.notes} <InfoTip k="ct.org.notes" size={12} />
                       </div>
                     )}
                   </div>
@@ -175,10 +181,10 @@ export const ControlTower: React.FC = () => {
       {/* ALL USERS TAB */}
       {tab === 'users' && (
         <div className="panel fade-up">
-          <PanelHead title="All Users — Platform Wide" icon={<Users size={15} className="tcyan" />}
+          <PanelHead title="All Users — Platform Wide" info="ct.users" icon={<Users size={15} className="tcyan" />}
             right={<span className="badge muted">{allUsers.length} total</span>} />
           <table className="tbl">
-            <thead><tr><th>Name</th><th>Title</th><th>Organisation</th><th>Role</th><th>Email</th><th>Status</th></tr></thead>
+            <thead><tr><Th info="ct.col.name">Name</Th><Th info="ct.col.title">Title</Th><Th info="ct.col.org">Organisation</Th><Th info="ct.col.role">Role</Th><Th info="ct.col.email">Email</Th><Th info="ct.col.status">Status</Th></tr></thead>
             <tbody>
               {allUsers.map(u => (
                 <tr key={u.id}>
@@ -200,7 +206,7 @@ export const ControlTower: React.FC = () => {
         <div className="col gap-14 fade-up">
           <div className="grid" className="grid-2col" style={{ gap: 14 }}>
             <div className="panel panel-pad">
-              <PanelHead title="Organisations by Plan" icon={<BarChart3 size={15} className="tcyan" />} />
+              <PanelHead title="Organisations by Plan" info="ct.an.plan" icon={<BarChart3 size={15} className="tcyan" />} />
               <div style={{ padding: 16 }}>
                 {(['starter', 'professional', 'enterprise'] as const).map(plan => {
                   const count = organizations.filter(o => o.plan === plan).length;
@@ -220,7 +226,7 @@ export const ControlTower: React.FC = () => {
               </div>
             </div>
             <div className="panel panel-pad">
-              <PanelHead title="Users by Role" icon={<Users size={15} className="tcyan" />} />
+              <PanelHead title="Users by Role" info="ct.an.role" icon={<Users size={15} className="tcyan" />} />
               <div style={{ padding: 16 }}>
                 {(['superadmin', 'org-admin', 'engineer', 'viewer'] as const).map(role => {
                   const count = allUsers.filter(u => u.role === role).length;
@@ -242,9 +248,9 @@ export const ControlTower: React.FC = () => {
             </div>
           </div>
           <div className="panel">
-            <PanelHead title="Organisation Capacity" icon={<Globe size={15} className="tcyan" />} />
+            <PanelHead title="Organisation Capacity" info="ct.an.capacity" icon={<Globe size={15} className="tcyan" />} />
             <table className="tbl">
-              <thead><tr><th>Organisation</th><th>Plan</th><th>Users Used</th><th>Admins Used</th><th>Aircraft Limit</th><th>Status</th></tr></thead>
+              <thead><tr><Th info="ct.cap.col.org">Organisation</Th><Th info="ct.cap.col.plan">Plan</Th><Th info="ct.cap.col.users">Users Used</Th><Th info="ct.cap.col.admins">Admins Used</Th><Th info="ct.cap.col.aircraft">Aircraft Limit</Th><Th info="ct.cap.col.status">Status</Th></tr></thead>
               <tbody>
                 {organizations.map(org => (
                   <tr key={org.id}>
@@ -265,12 +271,12 @@ export const ControlTower: React.FC = () => {
       {/* AUDIT TRAIL TAB */}
       {tab === 'audit' && (
         <div className="panel fade-up">
-          <PanelHead title="Platform Audit Trail" icon={<Activity size={15} className="tamber" />}
+          <PanelHead title="Platform Audit Trail" info="ct.audit" icon={<Activity size={15} className="tamber" />}
             right={<span className="badge muted">{audit.length} events</span>} />
           {audit.length === 0
             ? <div className="muted" style={{ padding: 40, textAlign: 'center', fontStyle: 'italic' }}>No audit events yet this session.</div>
             : <table className="tbl">
-                <thead><tr><th>Time</th><th>User</th><th>Action</th><th>Detail</th></tr></thead>
+                <thead><tr><Th info="audit.col.time">Time</Th><Th info="audit.col.user">User</Th><Th info="audit.col.action">Action</Th><Th info="audit.col.detail">Detail</Th></tr></thead>
                 <tbody>
                   {audit.map(a => (
                     <tr key={a.id}>
@@ -309,7 +315,7 @@ const QuotaBar: React.FC<{ label: string; used: number; max: number; color: stri
   return (
     <div className="panel panel-pad" style={{ padding: 14 }}>
       <div className="row between" style={{ marginBottom: 8 }}>
-        <span className="eyebrow" style={{ fontSize: 9 }}>{label}</span>
+        <span className="eyebrow" style={{ fontSize: 9, display: 'flex', alignItems: 'center' }}>{label}<InfoTip k="ct.org.quota" size={11} /></span>
         <span className="num" style={{ fontSize: 13, fontWeight: 700, color: overLimit ? 'var(--red)' : 'var(--text-hi)' }}>{used} / {max}</span>
       </div>
       <div style={{ height: 8, background: 'var(--bg-deep)', borderRadius: 100 }}>
@@ -355,7 +361,7 @@ const OrgDrawer: React.FC<{ org: Organization | null; onClose: () => void; onSav
               <Building2 size={20} className="tcyan" />
             </div>
             <div>
-              <div className="hi" style={{ fontSize: 17, fontWeight: 700 }}>{org ? 'Edit Organisation' : 'Add Organisation'}</div>
+              <div className="hi" style={{ fontSize: 17, fontWeight: 700, display: 'flex', alignItems: 'center' }}>{org ? 'Edit Organisation' : 'Add Organisation'}<InfoTip k="org.drawer" size={14} /></div>
               <div className="muted" style={{ fontSize: 12 }}>{org ? org.name : 'New client onboarding'}</div>
             </div>
           </div>
@@ -363,13 +369,13 @@ const OrgDrawer: React.FC<{ org: Organization | null; onClose: () => void; onSav
         </div>
         <div style={{ padding: 22 }}>
           <div className="grid-2col" style={{ gap: 12 }}>
-            <Field label="Organisation Name"><input className="input" value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Caribbean Wings Ltd" /></Field>
-            <Field label="ICAO Prefix"><input className="input" value={icao} onChange={e => setIcao(e.target.value)} placeholder="e.g. 9Y" /></Field>
-            <Field label="Contact Email"><input className="input" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="ops@example.com" /></Field>
-            <Field label="Country"><input className="input" value={country} onChange={e => setCountry(e.target.value)} placeholder="e.g. Trinidad & Tobago" /></Field>
+            <Field label="Organisation Name" info="org.name"><input className="input" value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Caribbean Wings Ltd" /></Field>
+            <Field label="ICAO Prefix" info="org.icao"><input className="input" value={icao} onChange={e => setIcao(e.target.value)} placeholder="e.g. 9Y" /></Field>
+            <Field label="Contact Email" info="org.email"><input className="input" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="ops@example.com" /></Field>
+            <Field label="Country" info="org.country"><input className="input" value={country} onChange={e => setCountry(e.target.value)} placeholder="e.g. Trinidad & Tobago" /></Field>
           </div>
-          <Field label="Approval Reference"><input className="input" value={approvalRef} onChange={e => setApprovalRef(e.target.value)} placeholder="e.g. TTCAA Part-CAMO · XX-2026" /></Field>
-          <Field label="Plan">
+          <Field label="Approval Reference" info="org.approval"><input className="input" value={approvalRef} onChange={e => setApprovalRef(e.target.value)} placeholder="e.g. TTCAA Part-CAMO · XX-2026" /></Field>
+          <Field label="Plan" info="org.plan">
             <div className="row gap-8">
               {(['starter', 'professional', 'enterprise'] as const).map(p => (
                 <button key={p} className={`btn sm ${plan === p ? 'primary' : 'ghost'}`} style={{ flex: 1, justifyContent: 'center', textTransform: 'capitalize' }} onClick={() => setPlan(p)}>{p}</button>
@@ -378,18 +384,18 @@ const OrgDrawer: React.FC<{ org: Organization | null; onClose: () => void; onSav
           </Field>
 
           <div style={{ marginTop: 18, paddingTop: 18, borderTop: '1px solid var(--line)' }}>
-            <div className="eyebrow" style={{ marginBottom: 12, color: 'var(--amber)' }}>User Quotas — set by you</div>
+            <div className="eyebrow" style={{ marginBottom: 12, color: 'var(--amber)', display: 'flex', alignItems: 'center' }}>User Quotas — set by you<InfoTip k="org.quotas" size={12} /></div>
             <div className="grid-3col" style={{ gap: 12 }}>
-              <Field label="Max Admins"><input className="input num" type="number" min="1" max="10" value={maxAdmins} onChange={e => setMaxAdmins(e.target.value)} /></Field>
-              <Field label="Max Users"><input className="input num" type="number" min="1" value={maxUsers} onChange={e => setMaxUsers(e.target.value)} /></Field>
-              <Field label="Max Aircraft"><input className="input num" type="number" min="1" value={maxAircraft} onChange={e => setMaxAircraft(e.target.value)} /></Field>
+              <Field label="Max Admins" info="org.maxadmins"><input className="input num" type="number" min="1" max="10" value={maxAdmins} onChange={e => setMaxAdmins(e.target.value)} /></Field>
+              <Field label="Max Users" info="org.maxusers"><input className="input num" type="number" min="1" value={maxUsers} onChange={e => setMaxUsers(e.target.value)} /></Field>
+              <Field label="Max Aircraft" info="org.maxaircraft"><input className="input num" type="number" min="1" value={maxAircraft} onChange={e => setMaxAircraft(e.target.value)} /></Field>
             </div>
             <div className="muted" style={{ fontSize: 11.5, marginTop: 8, lineHeight: 1.6 }}>
               Org admins can add users up to these limits. They cannot exceed them. You can change these at any time.
             </div>
           </div>
 
-          <Field label="Internal Notes (not visible to org)">
+          <Field label="Internal Notes (not visible to org)" info="org.notes">
             <textarea className="input" rows={2} value={notes} onChange={e => setNotes(e.target.value)} placeholder="e.g. Referred by John Smith, 3-month trial" style={{ resize: 'vertical' }} />
           </Field>
 
@@ -402,9 +408,9 @@ const OrgDrawer: React.FC<{ org: Organization | null; onClose: () => void; onSav
   );
 };
 
-const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+const Field: React.FC<{ label: string; children: React.ReactNode; info?: string }> = ({ label, children, info }) => (
   <div style={{ marginBottom: 14 }}>
-    <div className="eyebrow" style={{ marginBottom: 8 }}>{label}</div>
+    <div className="eyebrow" style={{ marginBottom: 8, display: 'flex', alignItems: 'center' }}>{label}{info && <InfoTip k={info} size={12} />}</div>
     {children}
   </div>
 );

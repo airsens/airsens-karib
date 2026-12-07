@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import {
   ShieldCheck, UserPlus, X, Check, Users, ScrollText, Building2, Trash2, RotateCcw,
 } from 'lucide-react';
-import { PageHeader, PanelHead, KpiCard } from '../components/ui';
+import { PageHeader, PanelHead, KpiCard, Th } from '../components/ui';
+import { InfoTip } from '../components/InfoTip';
 import { useStore } from '../context/store';
 import { allModules } from '../data/seed';
 import type { User, Permission, Role } from '../data/types';
@@ -31,34 +32,36 @@ export const AdminPanel: React.FC = () => {
   return (
     <div>
       <PageHeader eyebrow="Administration" title="Admin Control Panel"
-        sub="Manage engineers, roles and per-module access for your organization."
+        sub="Manage engineers, roles and per-module access for your organization." info="admin.page"
         actions={<>
           {myOrg && (
-            <span className="muted" style={{ fontSize: 12 }}>{users.length}/{myOrg.maxUsers} users · {users.filter(u=>u.role==='org-admin').length}/{myOrg.maxAdmins} admins</span>
+            <span className="muted" style={{ fontSize: 12 }}>{users.length}/{myOrg.maxUsers} users · {users.filter(u=>u.role==='org-admin').length}/{myOrg.maxAdmins} admins <InfoTip k="admin.count" size={12} /></span>
           )}
           <button className="btn primary" disabled={!canAddUser} title={!canAddUser ? `User limit reached (${myOrg?.maxUsers}). Contact AirSENS to upgrade.` : ''} onClick={() => setCreating(true)}>
             <UserPlus size={15} /> Add Engineer
           </button>
+          <InfoTip k="admin.add" size={13} />
         </>} />
 
       <div className="grid kpi-grid" style={{ marginBottom: 18 }}>
-        <KpiCard label="Total Users" value={users.length} sub={`${admins.length} admins`} icon={<Users size={18} />} />
-        <KpiCard label="Engineers" value={users.filter(u => u.role === 'engineer').length} sub="Licensed staff" accent="var(--green)" icon={<ShieldCheck size={18} />} delay={60} />
-        <KpiCard label="Viewers" value={users.filter(u => u.role === 'viewer').length} sub="Read-only" accent="var(--blue)" icon={<Users size={18} />} delay={120} />
-        <KpiCard label="Audit Events" value={audit.length} sub="This session" accent="var(--amber)" icon={<ScrollText size={18} />} delay={180} />
+        <KpiCard label="Total Users" info="admin.kpi.total" value={users.length} sub={`${admins.length} admins`} icon={<Users size={18} />} />
+        <KpiCard label="Engineers" info="admin.kpi.eng" value={users.filter(u => u.role === 'engineer').length} sub="Licensed staff" accent="var(--green)" icon={<ShieldCheck size={18} />} delay={60} />
+        <KpiCard label="Viewers" info="admin.kpi.viewers" value={users.filter(u => u.role === 'viewer').length} sub="Read-only" accent="var(--blue)" icon={<Users size={18} />} delay={120} />
+        <KpiCard label="Audit Events" info="admin.kpi.audit" value={audit.length} sub="This session" accent="var(--amber)" icon={<ScrollText size={18} />} delay={180} />
       </div>
 
       <div className="row gap-8" style={{ marginBottom: 16 }}>
         {([['users', 'Users & Access'], ['audit', 'Audit Log'], ['org', 'Organization']] as const).map(([k, l]) => (
           <button key={k} className={`btn sm ${tab === k ? 'primary' : 'ghost'}`} onClick={() => setTab(k)}>{l}</button>
         ))}
+        <InfoTip k="admin.tabs" size={13} />
       </div>
 
       {tab === 'users' && (
         <div className="panel fade-up">
-          <PanelHead title="Users" icon={<Users size={15} className="tcyan" />} right={<span className="badge muted">{users.length}</span>} />
+          <PanelHead title="Users" info="admin.users" icon={<Users size={15} className="tcyan" />} right={<span className="badge muted">{users.length}</span>} />
           <table className="tbl">
-            <thead><tr><th>Name</th><th>Title</th><th>Email</th><th>Role</th><th>Licence</th><th>Licence Expiry</th><th>Medical Expiry</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><Th info="admin.col.name">Name</Th><Th info="admin.col.title">Title</Th><Th info="admin.col.email">Email</Th><Th info="admin.col.role">Role</Th><Th info="admin.col.licence">Licence</Th><Th info="admin.col.licexp">Licence Expiry</Th><Th info="admin.col.medexp">Medical Expiry</Th><Th info="admin.col.status">Status</Th><th></th></tr></thead>
             <tbody>
               {users.map(u => {
                 const licDays = u.licenceExpiry ? (new Date(u.licenceExpiry).getTime() - Date.now()) / 864e5 : null;
@@ -102,12 +105,12 @@ export const AdminPanel: React.FC = () => {
 
       {tab === 'audit' && (
         <div className="panel fade-up">
-          <PanelHead title="Audit Trail" icon={<ScrollText size={15} className="tamber" />}
-            right={<button className="btn ghost sm" onClick={() => { if (confirm('Reset all demo data to seed state? This clears logged flights, defects and users you added.')) resetData(); }}><RotateCcw size={14} /> Reset demo data</button>} />
+          <PanelHead title="Audit Trail" info="admin.audit" icon={<ScrollText size={15} className="tamber" />}
+            right={<span className="row gap-8"><button className="btn ghost sm" onClick={() => { if (confirm('Reset all demo data to seed state? This clears logged flights, defects and users you added.')) resetData(); }}><RotateCcw size={14} /> Reset demo data</button><InfoTip k="admin.reset" size={12} /></span>} />
           {audit.length === 0
             ? <div className="muted" style={{ padding: 30, textAlign: 'center', fontStyle: 'italic' }}>No actions recorded yet this session. Log a flight or raise a defect to see entries here.</div>
             : <table className="tbl">
-                <thead><tr><th>Time</th><th>User</th><th>Action</th><th>Detail</th></tr></thead>
+                <thead><tr><Th info="audit.col.time">Time</Th><Th info="audit.col.user">User</Th><Th info="audit.col.action">Action</Th><Th info="audit.col.detail">Detail</Th></tr></thead>
                 <tbody>
                   {audit.map(a => (
                     <tr key={a.id}>
@@ -124,14 +127,14 @@ export const AdminPanel: React.FC = () => {
 
       {tab === 'org' && (
         <div className="panel fade-up" style={{ maxWidth: 600 }}>
-          <PanelHead title="Organization" icon={<Building2 size={15} className="tcyan" />} />
+          <PanelHead title="Organization" info="admin.org" icon={<Building2 size={15} className="tcyan" />} />
           <div style={{ padding: 22 }}>
             {organizations.map(o => (
               <div key={o.id} className="col gap-16">
-                <Field label="Organization Name" value={o.name} />
-                <Field label="ICAO / Registration Prefix" value={o.icaoPrefix} />
-                <Field label="Approval Reference" value={o.approvalRef} />
-                <Field label="Users in Organization" value={`${users.length}`} />
+                <Field info="admin.org.name" label="Organization Name" value={o.name} />
+                <Field info="admin.org.icao" label="ICAO / Registration Prefix" value={o.icaoPrefix} />
+                <Field info="admin.org.approval" label="Approval Reference" value={o.approvalRef} />
+                <Field info="admin.org.users" label="Users in Organization" value={`${users.length}`} />
               </div>
             ))}
           </div>
@@ -153,9 +156,9 @@ export const AdminPanel: React.FC = () => {
   );
 };
 
-const Field: React.FC<{ label: string; value: string }> = ({ label, value }) => (
+const Field: React.FC<{ label: string; value: string; info?: string }> = ({ label, value, info }) => (
   <div>
-    <div className="eyebrow" style={{ marginBottom: 6 }}>{label}</div>
+    <div className="eyebrow" style={{ marginBottom: 6, display: 'flex', alignItems: 'center' }}>{label}{info && <InfoTip k={info} size={12} />}</div>
     <div className="hi num" style={{ fontSize: 14 }}>{value}</div>
   </div>
 );
@@ -205,20 +208,20 @@ const UserDrawer: React.FC<{ user: User | null; onClose: () => void; onSave: (u:
         <div className="row between" style={{ padding: '18px 22px', borderBottom: '1px solid var(--line)', position: 'sticky', top: 0, background: 'var(--bg-panel)', zIndex: 2 }}>
           <div className="row gap-12">
             <div style={{ width: 40, height: 40, borderRadius: 10, background: 'var(--bg-elevated)', display: 'grid', placeItems: 'center' }}><ShieldCheck size={20} className="tcyan" /></div>
-            <div><div className="hi" style={{ fontSize: 17, fontWeight: 700 }}>{user ? 'Edit User' : 'Add Engineer'}</div><div className="muted" style={{ fontSize: 12 }}>{user ? user.email : 'Create a new team member'}</div></div>
+            <div><div className="hi" style={{ fontSize: 17, fontWeight: 700, display: 'flex', alignItems: 'center' }}>{user ? 'Edit User' : 'Add Engineer'}<InfoTip k="user.drawer" size={14} /></div><div className="muted" style={{ fontSize: 12 }}>{user ? user.email : 'Create a new team member'}</div></div>
           </div>
           <button className="btn ghost sm" onClick={onClose} style={{ padding: 8 }}><X size={16} /></button>
         </div>
 
         <div style={{ padding: 22 }}>
           <div className="grid" className="grid-2col" style={{ gap: 14 }}>
-            <Input label="Full Name" value={name} onChange={setName} placeholder="e.g. John Adeyemi" />
-            <Input label="Title" value={title} onChange={setTitle} placeholder="B1 Licensed Engineer" />
-            <Input label="Email" value={email} onChange={setEmail} placeholder="john@karibaerospace.com" />
-            <Input label="Password" value={password} onChange={setPassword} />
-            <Input label="License No. (optional)" value={licenseNo} onChange={setLicenseNo} placeholder="EASA-66-B1-…" />
+            <Input info="user.name" label="Full Name" value={name} onChange={setName} placeholder="e.g. John Adeyemi" />
+            <Input info="user.title" label="Title" value={title} onChange={setTitle} placeholder="B1 Licensed Engineer" />
+            <Input info="user.email" label="Email" value={email} onChange={setEmail} placeholder="john@karibaerospace.com" />
+            <Input info="user.password" label="Password" value={password} onChange={setPassword} />
+            <Input info="user.licno" label="License No. (optional)" value={licenseNo} onChange={setLicenseNo} placeholder="EASA-66-B1-…" />
             <div>
-              <div className="eyebrow" style={{ marginBottom: 8 }}>Licence Type</div>
+              <div className="eyebrow" style={{ marginBottom: 8, display: 'flex', alignItems: 'center' }}>Licence Type<InfoTip k="user.lictype" size={12} /></div>
               <select className="select" value={licenceType} onChange={e => setLicenceType(e.target.value)}>
                 <option value="">— Not applicable —</option>
                 <option value="B1">B1 — Mechanical</option>
@@ -231,23 +234,23 @@ const UserDrawer: React.FC<{ user: User | null; onClose: () => void; onSave: (u:
                 <option value="PPL">PPL — Private Pilot</option>
               </select>
             </div>
-            <Input label="Type Ratings (comma-separated)" value={typeRatings} onChange={setTypeRatings} placeholder="A320, B737, ATR72" />
+            <Input info="user.ratings" label="Type Ratings (comma-separated)" value={typeRatings} onChange={setTypeRatings} placeholder="A320, B737, ATR72" />
             <div>
-              <div className="eyebrow" style={{ marginBottom: 8 }}>Licence Expiry</div>
+              <div className="eyebrow" style={{ marginBottom: 8, display: 'flex', alignItems: 'center' }}>Licence Expiry<InfoTip k="user.licexp" size={12} /></div>
               <input className="input" type="date" value={licenceExpiry} onChange={e => setLicenceExpiry(e.target.value)} />
               {licenceExpiry && new Date(licenceExpiry).getTime() - Date.now() < 30 * 864e5 && (
                 <div className="tred" style={{ fontSize: 11, marginTop: 4 }}>⚠ Expiring within 30 days</div>
               )}
             </div>
             <div>
-              <div className="eyebrow" style={{ marginBottom: 8 }}>Medical Expiry</div>
+              <div className="eyebrow" style={{ marginBottom: 8, display: 'flex', alignItems: 'center' }}>Medical Expiry<InfoTip k="user.medexp" size={12} /></div>
               <input className="input" type="date" value={medicalExpiry} onChange={e => setMedicalExpiry(e.target.value)} />
               {medicalExpiry && new Date(medicalExpiry).getTime() - Date.now() < 14 * 864e5 && (
                 <div className="tred" style={{ fontSize: 11, marginTop: 4 }}>⚠ Medical expiring within 14 days</div>
               )}
             </div>
             <div>
-              <div className="eyebrow" style={{ marginBottom: 8 }}>Role</div>
+              <div className="eyebrow" style={{ marginBottom: 8, display: 'flex', alignItems: 'center' }}>Role<InfoTip k="user.role" size={12} /></div>
               <select className="select" value={role} onChange={e => setRole(e.target.value as Role)}>
                 <option value="engineer">Engineer</option>
                 <option value="viewer">Viewer</option>
@@ -259,18 +262,18 @@ const UserDrawer: React.FC<{ user: User | null; onClose: () => void; onSave: (u:
 
           <label className="row gap-8" style={{ marginTop: 16, cursor: 'pointer', fontSize: 13 }}>
             <input type="checkbox" checked={active} onChange={e => setActive(e.target.checked)} style={{ accentColor: 'var(--cyan)', width: 16, height: 16 }} />
-            Account active (can sign in)
+            Account active (can sign in)<InfoTip k="user.active" size={12} />
           </label>
 
           <div style={{ marginTop: 24 }}>
-            <div className="eyebrow" style={{ marginBottom: 4 }}>Module Access</div>
+            <div className="eyebrow" style={{ marginBottom: 4, display: 'flex', alignItems: 'center' }}>Module Access<InfoTip k="user.access" size={12} /></div>
             {isAdmin
               ? <div className="panel panel-pad" style={{ marginTop: 10, borderLeft: '3px solid var(--amber)' }}>
                   <div className="row gap-8" style={{ fontSize: 13, color: 'var(--text-hi)' }}><ShieldCheck size={15} className="tamber" /> Admins have full access to every module, including this panel.</div>
                 </div>
               : <div className="panel" style={{ marginTop: 10, overflow: 'hidden' }}>
                   <table className="tbl">
-                    <thead><tr><th>Module</th>{PERMS.map(p => <th key={p} style={{ textAlign: 'center', textTransform: 'capitalize' }}>{p}</th>)}</tr></thead>
+                    <thead><tr><Th>Module</Th>{PERMS.map(p => <Th key={p} info={`user.perm.${p}`} style={{ textAlign: 'center', textTransform: 'capitalize' }}>{p}</Th>)}</tr></thead>
                     <tbody>
                       {allModules.map(mod => (
                         <tr key={mod} style={{ cursor: 'default' }}>
@@ -306,9 +309,9 @@ const UserDrawer: React.FC<{ user: User | null; onClose: () => void; onSave: (u:
   );
 };
 
-const Input: React.FC<{ label: string; value: string; onChange: (v: string) => void; placeholder?: string }> = ({ label, value, onChange, placeholder }) => (
+const Input: React.FC<{ label: string; value: string; onChange: (v: string) => void; placeholder?: string; info?: string }> = ({ label, value, onChange, placeholder, info }) => (
   <div>
-    <div className="eyebrow" style={{ marginBottom: 8 }}>{label}</div>
+    <div className="eyebrow" style={{ marginBottom: 8, display: 'flex', alignItems: 'center' }}>{label}{info && <InfoTip k={info} size={12} />}</div>
     <input className="input" value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} />
   </div>
 );

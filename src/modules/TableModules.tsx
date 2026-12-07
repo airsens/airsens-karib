@@ -6,7 +6,8 @@ import {
   FileWarning, ListChecks, Package, BookOpen, ClipboardList, FileText, Receipt,
   Download, Plus, AlertTriangle, CheckCircle2, Calendar,
 } from 'lucide-react';
-import { PageHeader, PanelHead, StatusBadge, Bar, KpiCard } from '../components/ui';
+import { PageHeader, PanelHead, StatusBadge, Bar, KpiCard, Th } from '../components/ui';
+import { InfoTip } from '../components/InfoTip';
 import { adsb, inventory } from '../data/seed';
 import { useStore } from '../context/store';
 import { useToast } from '../components/Toast';
@@ -47,16 +48,17 @@ export const AdSbModule: React.FC = () => {
   return (
     <div>
       <PageHeader eyebrow="CAMO · Compliance" title="AD / SB Tracking"
-        sub="Airworthiness Directives & Service Bulletins with fleet compliance status."
+        sub="Airworthiness Directives & Service Bulletins with fleet compliance status." info="adsb.page"
         actions={<><button className="btn ghost" onClick={exportAdsbCsv}><Download size={15} /> CSV</button><button className="btn ghost" onClick={exportAdsbPdf}><Download size={15} /> PDF</button><button className="btn primary" onClick={() => toast.push('Adding AD/SB directives will be available when the regulatory data feed is connected.')}><Plus size={15} /> Add Directive</button></>} />
       <div className="row gap-8" style={{ marginBottom: 16 }}>
         {(['all', 'AD', 'SB'] as const).map(f => (
           <button key={f} className={`btn sm ${k === f ? 'primary' : 'ghost'}`} onClick={() => setK(f)}>{f === 'all' ? 'All' : f}</button>
         ))}
+        <InfoTip k="adsb.filters" size={14} />
       </div>
       <div className="panel fade-up">
         <table className="tbl">
-          <thead><tr><th>Reference</th><th>Subject</th><th>Authority</th><th>Class</th><th>Issued</th><th>Rev</th><th>Compliance</th><th>Status</th></tr></thead>
+          <thead><tr><Th info="adsb.col.ref">Reference</Th><Th info="adsb.col.subject">Subject</Th><Th info="adsb.col.authority">Authority</Th><Th info="adsb.col.class">Class</Th><Th info="adsb.col.issued">Issued</Th><Th info="adsb.col.rev">Rev</Th><Th info="adsb.col.compliance">Compliance</Th><Th info="adsb.col.status">Status</Th></tr></thead>
           <tbody>
             {list.map(a => (
               <tr key={a.id}>
@@ -119,21 +121,21 @@ export const MelModule: React.FC = () => {
   return (
     <div>
       <PageHeader eyebrow="CAMO · Dispatch" title="Minimum Equipment List"
-        sub="Open defects classified by safety-criticality into MEL categories A–D."
+        sub="Open defects classified by safety-criticality into MEL categories A–D." info="mel.page"
         actions={<><button className="btn ghost" onClick={exportMelCsv}><Download size={15} /> CSV</button><button className="btn ghost" onClick={exportMelPdf}><Download size={15} /> PDF</button></>} />
       <div className="grid kpi-grid" style={{ marginBottom: 16 }}>
         {(['A', 'B', 'C', 'D'] as const).map((cat, i) => (
-          <KpiCard key={cat} label={`Category ${cat}`} value={active.filter(m => m.melCategory === cat).length}
+          <KpiCard key={cat} label={`Category ${cat}`} info={`mel.kpi.${cat}`} value={active.filter(m => m.melCategory === cat).length}
             sub={`${catDays[cat]} limit`}
             accent={cat === 'A' ? 'var(--red)' : cat === 'B' ? 'var(--amber)' : 'var(--cyan)'} delay={i * 60} />
         ))}
       </div>
       <div className="panel fade-up">
-        <PanelHead title="Active MEL Items" icon={<ListChecks size={15} className="tamber" />} right={<span className="badge warn">{active.length} active</span>} />
+        <PanelHead title="Active MEL Items" info="mel.active" icon={<ListChecks size={15} className="tamber" />} right={<span className="badge warn">{active.length} active</span>} />
         {active.length === 0
           ? <div className="muted" style={{ padding: 30, textAlign: 'center', fontStyle: 'italic' }}>No active MEL items. Raise a defect from an aircraft profile to populate this list.</div>
           : <table className="tbl">
-              <thead><tr><th>Ref</th><th>ATA</th><th>Description</th><th>Cat</th><th>Aircraft</th><th>Reported By</th><th>Rectify By</th><th></th></tr></thead>
+              <thead><tr><Th info="mel.col.ref">Ref</Th><Th info="mel.col.ata">ATA</Th><Th info="mel.col.desc">Description</Th><Th info="mel.col.cat">Cat</Th><Th info="mel.col.aircraft">Aircraft</Th><Th info="mel.col.by">Reported By</Th><Th info="mel.col.due">Rectify By</Th><th></th></tr></thead>
               <tbody>
                 {active.map(d => {
                   const overdue = d.dueDate && new Date(d.dueDate).getTime() < Date.now();
@@ -202,16 +204,16 @@ export const InventoryModule: React.FC = () => {
   return (
     <div>
       <PageHeader eyebrow="MRO · Supply Chain" title="Inventory Management"
-        sub="Parts, tools and consumables with stock and shelf-life alerts."
+        sub="Parts, tools and consumables with stock and shelf-life alerts." info="inv.page"
         actions={<><button className="btn ghost" onClick={exportInvCsv}><Download size={15} /> CSV</button><button className="btn ghost" onClick={exportInvPdf}><Download size={15} /> PDF</button><button className="btn primary" onClick={() => toast.push('Parts intake form is coming soon. Stock levels currently sync from the seed catalog.')}><Plus size={15} /> Add Part</button></>} />
       {low.length > 0 && (
         <div className="panel panel-pad fade-up" style={{ borderLeft: '3px solid var(--red)', marginBottom: 16 }}>
-          <div className="row gap-8 tred eyebrow"><AlertTriangle size={14} />{low.length} items below minimum stock</div>
+          <div className="row gap-8 tred eyebrow"><AlertTriangle size={14} />{low.length} items below minimum stock<InfoTip k="inv.alert" size={13} /></div>
         </div>
       )}
       <div className="panel fade-up">
         <table className="tbl">
-          <thead><tr><th>Part No.</th><th>Description</th><th>Category</th><th>Location</th><th>Qty</th><th>Min</th><th>Unit Cost</th><th>Shelf Life</th><th>Status</th></tr></thead>
+          <thead><tr><Th info="inv.col.pn">Part No.</Th><Th info="inv.col.desc">Description</Th><Th info="inv.col.cat">Category</Th><Th info="inv.col.loc">Location</Th><Th info="inv.col.qty">Qty</Th><Th info="inv.col.min">Min</Th><Th info="inv.col.cost">Unit Cost</Th><Th info="inv.col.shelf">Shelf Life</Th><Th info="inv.col.status">Status</Th></tr></thead>
           <tbody>
             {inventory.map(i => {
               const lowStock = i.qty < i.minQty;
@@ -294,13 +296,13 @@ export const LogbookModule: React.FC = () => {
   return (
     <div>
       <PageHeader eyebrow="CAMO · Operations" title="Logbook & Production"
-        sub="Flight logs feeding reliability, fatigue and Amplification Factor models."
+        sub="Flight logs feeding reliability, fatigue and Amplification Factor models." info="logbook.page"
         actions={<><button className="btn ghost" onClick={exportLogCsv}><Download size={15} /> CSV</button><button className="btn ghost" onClick={exportLogPdf}><Download size={15} /> PDF</button></>} />
       <div className="panel panel-pad fade-up" style={{ marginBottom: 16, borderLeft: '3px solid var(--cyan)' }}>
         <div className="muted" style={{ fontSize: 12.5 }}>To add a flight, open <span className="hi">Aircraft</span> → select an aircraft → <span className="hi">Log Flight / Hours</span>. Entries roll up here and across the system instantly.</div>
       </div>
       <div className="panel fade-up" style={{ marginBottom: 16 }}>
-        <PanelHead title="Flight Hours & Load Trend — 30 days" icon={<BookOpen size={15} className="tcyan" />} />
+        <PanelHead title="Flight Hours & Load Trend — 30 days" info="logbook.chart" icon={<BookOpen size={15} className="tcyan" />} />
         <div style={{ padding: '16px 12px 8px' }}>
           <ResponsiveContainer width="100%" height={220}>
             <AreaChart data={trend}>
@@ -315,9 +317,9 @@ export const LogbookModule: React.FC = () => {
         </div>
       </div>
       <div className="panel fade-up" style={{ animationDelay: '80ms' }}>
-        <PanelHead title="Recent Flights" icon={<Calendar size={15} className="tcyan" />} />
+        <PanelHead title="Recent Flights" info="logbook.recent" icon={<Calendar size={15} className="tcyan" />} />
         <table className="tbl">
-          <thead><tr><th>Date</th><th>Aircraft</th><th>Route</th><th>Block Hrs</th><th>Cycles</th><th>Payload</th><th>Load Factor</th></tr></thead>
+          <thead><tr><Th info="logbook.col.date">Date</Th><Th info="logbook.col.aircraft">Aircraft</Th><Th info="logbook.col.route">Route</Th><Th info="logbook.col.block">Block Hrs</Th><Th info="logbook.col.cycles">Cycles</Th><Th info="logbook.col.payload">Payload</Th><Th info="logbook.col.load">Load Factor</Th></tr></thead>
           <tbody>
             {recent.map((f, i) => (
               <tr key={i}>
@@ -351,12 +353,12 @@ export const AmpModule: React.FC = () => {
   return (
     <div>
       <PageHeader eyebrow="CAMO · Engineering" title="Aircraft Maintenance Program"
-        sub="OEM Maintenance Planning Document tasks, revisions and compliance."
+        sub="OEM Maintenance Planning Document tasks, revisions and compliance." info="amp.page"
         actions={<><button className="btn ghost" onClick={() => toast.push('Revision comparison is coming soon.')}><Download size={15} /> Compare Rev</button><button className="btn primary" onClick={() => toast.push('Task assignment from the maintenance program is coming soon. Create a Work Order in the meantime.')}><Plus size={15} /> Assign Task</button></>} />
       <div className="panel fade-up">
-        <PanelHead title="MPD Tasks" icon={<ClipboardList size={15} className="tcyan" />} right={<span className="badge info">MPD Rev 18 active</span>} />
+        <PanelHead title="MPD Tasks" info="amp.tasks" icon={<ClipboardList size={15} className="tcyan" />} right={<span className="badge info">MPD Rev 18 active</span>} />
         <table className="tbl">
-          <thead><tr><th>Task Ref</th><th>Description</th><th>Interval</th><th>Revision</th><th>Fleet Compliance</th><th>Status</th></tr></thead>
+          <thead><tr><Th info="amp.col.ref">Task Ref</Th><Th info="amp.col.desc">Description</Th><Th info="amp.col.interval">Interval</Th><Th info="amp.col.rev">Revision</Th><Th info="amp.col.compliance">Fleet Compliance</Th><Th info="amp.col.status">Status</Th></tr></thead>
           <tbody>
             {tasks.map(t => (
               <tr key={t.ref}>
@@ -387,11 +389,11 @@ export const ToolsModule: React.FC = () => {
   return (
     <div>
       <PageHeader eyebrow="MRO · Resources" title="Tools & Manuals"
-        sub="Calibration tracking, manuals and document control linked to job templates."
+        sub="Calibration tracking, manuals and document control linked to job templates." info="tools.page"
         actions={<button className="btn primary" onClick={() => toast.push('Adding tools & manuals is coming soon.')}><Plus size={15} /> Add Resource</button>} />
       <div className="panel fade-up">
         <table className="tbl">
-          <thead><tr><th>ID</th><th>Name</th><th>Type</th><th>Calibration Due</th><th>Status</th></tr></thead>
+          <thead><tr><Th info="tools.col.id">ID</Th><Th info="tools.col.name">Name</Th><Th info="tools.col.type">Type</Th><Th info="tools.col.cal">Calibration Due</Th><Th info="tools.col.status">Status</Th></tr></thead>
           <tbody>
             {tools.map(t => (
               <tr key={t.id}>
@@ -423,16 +425,16 @@ export const SalesModule: React.FC = () => {
   return (
     <div>
       <PageHeader eyebrow="MRO · Commercial" title="Sales & Invoice"
-        sub="Quotations, part sales and billing with multi-currency support."
+        sub="Quotations, part sales and billing with multi-currency support." info="sales.page"
         actions={<button className="btn primary" onClick={() => toast.push('Quotation builder is coming soon.')}><Plus size={15} /> New Quotation</button>} />
       <div className="grid kpi-grid" style={{ marginBottom: 16 }}>
-        <KpiCard label="Revenue (Paid)" value={`$${(total / 1000).toFixed(1)}k`} sub="This period" accent="var(--green)" icon={<Receipt size={18} />} />
-        <KpiCard label="Outstanding" value={`$${(outstanding / 1000).toFixed(1)}k`} sub="Awaiting payment" accent="var(--amber)" icon={<Receipt size={18} />} delay={60} />
-        <KpiCard label="Open Quotes" value={invoices.filter(i => i.status === 'quote').length} sub="In pipeline" accent="var(--cyan)" icon={<FileText size={18} />} delay={120} />
+        <KpiCard label="Revenue (Paid)" info="sales.kpi.paid" value={`$${(total / 1000).toFixed(1)}k`} sub="This period" accent="var(--green)" icon={<Receipt size={18} />} />
+        <KpiCard label="Outstanding" info="sales.kpi.outstanding" value={`$${(outstanding / 1000).toFixed(1)}k`} sub="Awaiting payment" accent="var(--amber)" icon={<Receipt size={18} />} delay={60} />
+        <KpiCard label="Open Quotes" info="sales.kpi.quotes" value={invoices.filter(i => i.status === 'quote').length} sub="In pipeline" accent="var(--cyan)" icon={<FileText size={18} />} delay={120} />
       </div>
       <div className="panel fade-up">
         <table className="tbl">
-          <thead><tr><th>Document</th><th>Client</th><th>Date</th><th>Amount</th><th>Currency</th><th>Status</th></tr></thead>
+          <thead><tr><Th info="sales.col.doc">Document</Th><Th info="sales.col.client">Client</Th><Th info="sales.col.date">Date</Th><Th info="sales.col.amount">Amount</Th><Th info="sales.col.cur">Currency</Th><Th info="sales.col.status">Status</Th></tr></thead>
           <tbody>
             {invoices.map(i => (
               <tr key={i.no}>

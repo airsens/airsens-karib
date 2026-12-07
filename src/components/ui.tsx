@@ -1,5 +1,6 @@
 import React from 'react';
 import type { Status } from '../data/types';
+import { InfoTip } from './InfoTip';
 
 export const StatusBadge: React.FC<{ status: Status; label?: string }> = ({ status, label }) => {
   const map: Record<Status, { cls: string; txt: string }> = {
@@ -14,11 +15,11 @@ export const StatusBadge: React.FC<{ status: Status; label?: string }> = ({ stat
 
 export const KpiCard: React.FC<{
   label: string; value: React.ReactNode; sub?: string;
-  accent?: string; icon?: React.ReactNode; delay?: number;
-}> = ({ label, value, sub, accent = 'var(--cyan)', icon, delay = 0 }) => (
+  accent?: string; icon?: React.ReactNode; delay?: number; info?: string;
+}> = ({ label, value, sub, accent = 'var(--cyan)', icon, delay = 0, info }) => (
   <div className="panel panel-pad ticks fade-up" style={{ animationDelay: `${delay}ms`, overflow: 'hidden' }}>
     <div className="row between" style={{ alignItems: 'flex-start' }}>
-      <div className="eyebrow">{label}</div>
+      <div className="eyebrow" style={{ display: 'flex', alignItems: 'center' }}>{label}{info && <InfoTip k={info} size={12} />}</div>
       {icon && <div style={{ color: accent, opacity: .8 }}>{icon}</div>}
     </div>
     <div className="num" style={{ fontSize: 30, fontWeight: 700, color: 'var(--text-hi)', marginTop: 10, lineHeight: 1 }}>
@@ -30,24 +31,30 @@ export const KpiCard: React.FC<{
   </div>
 );
 
-export const PanelHead: React.FC<{ title: string; icon?: React.ReactNode; right?: React.ReactNode }> =
-  ({ title, icon, right }) => (
+export const PanelHead: React.FC<{ title: string; icon?: React.ReactNode; right?: React.ReactNode; info?: string }> =
+  ({ title, icon, right, info }) => (
   <div className="panel-head">
-    <h3>{icon}{title}</h3>
+    <h3>{icon}{title}{info && <InfoTip k={info} />}</h3>
     {right}
   </div>
 );
 
-export const PageHeader: React.FC<{ eyebrow: string; title: string; sub?: string; actions?: React.ReactNode }> =
-  ({ eyebrow, title, sub, actions }) => (
+export const PageHeader: React.FC<{ eyebrow: string; title: string; sub?: string; actions?: React.ReactNode; info?: string }> =
+  ({ eyebrow, title, sub, actions, info }) => (
   <div className="row between wrap gap-16" style={{ marginBottom: 22 }}>
     <div className="fade-up">
       <div className="eyebrow" style={{ color: 'var(--cyan-dim)' }}>{eyebrow}</div>
-      <h1 className="page-title" style={{ marginTop: 6 }}>{title}</h1>
+      <h1 className="page-title" style={{ marginTop: 6 }}>{title}{info && <InfoTip k={info} size={17} />}</h1>
       {sub && <div className="page-sub">{sub}</div>}
     </div>
     {actions && <div className="row gap-8">{actions}</div>}
   </div>
+);
+
+/** Table column header with an optional (i) explaining the column. */
+export const Th: React.FC<{ info?: string; children?: React.ReactNode; style?: React.CSSProperties }> =
+  ({ info, children, style }) => (
+  <th style={style}>{children}{info && <InfoTip k={info} size={12} />}</th>
 );
 
 export const Bar: React.FC<{ value: number; max?: number; color?: string }> =

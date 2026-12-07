@@ -10,6 +10,7 @@ import {
 import { useStore } from '../context/store';
 import type { ModuleKey } from '../data/types';
 import { inventory as seedInventory } from '../data/seed';
+import { InfoTip } from './InfoTip';
 
 const NAV: { group: string; items: { to: string; label: string; icon: React.ReactNode; mod: ModuleKey }[] }[] = [
   { group: 'Overview', items: [
@@ -188,6 +189,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
       const t = e.target as Node;
+      if ((t as Element).closest && (t as Element).closest('[data-infotip]')) return;
       if (searchRef.current && !searchRef.current.contains(t) &&
           searchBtnRef.current && !searchBtnRef.current.contains(t)) setSearchOpen(false);
       // only close bell if click is outside BOTH the button AND the panel
@@ -302,7 +304,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         <div style={{ padding: 14, borderTop: '1px solid var(--line)' }}>
           <div className="panel panel-pad" style={{ padding: 13 }}>
             <div className="row between">
-              <span className="eyebrow" style={{ fontSize: 9 }}>Fleet Status</span>
+              <span className="row gap-8"><span className="eyebrow" style={{ fontSize: 9 }}>Fleet Status</span><InfoTip k="shell.fleetStatus" size={12} /></span>
               <span className="badge ok" style={{ fontSize: 9 }}><span className="dot pulse" />LIVE</span>
             </div>
             <div className="row gap-12" style={{ marginTop: 10 }}>
@@ -349,6 +351,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   placeholder="Search reg, P/N, WO, defect…"
                   style={{ background: 'none', border: 'none', outline: 'none', color: 'var(--text-hi)', fontSize: 13, width: '100%' }} />
                 {query && <button onClick={() => { setQuery(''); setSearchOpen(false); }} className="muted" style={{ display: 'flex' }}><X size={14} /></button>}
+                <InfoTip k="shell.search" size={14} />
               </div>
             </div>
 
@@ -448,7 +451,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         }}>
           {/* sticky header */}
           <div className="row between" style={{ padding: '11px 14px', borderBottom: '1px solid var(--line)', position: 'sticky', top: 0, background: 'var(--bg-panel)', zIndex: 1 }}>
-            <span className="hi" style={{ fontWeight: 700, fontSize: 13 }}>Notifications</span>
+            <span className="hi" style={{ fontWeight: 700, fontSize: 13 }}>Notifications<InfoTip k="shell.bell" size={13} /></span>
             <div className="row gap-8">
               <span className="badge warn" style={{ fontSize: 9 }}>{notifications.length} active</span>
               <button className="muted" style={{ display: 'flex' }} onClick={() => setBellOpen(false)}><X size={14} /></button>

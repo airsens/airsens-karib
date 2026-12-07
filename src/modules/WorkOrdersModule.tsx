@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Wrench, Plus, Clock, User, MapPin, X, Check, Download } from 'lucide-react';
 import { PageHeader } from '../components/ui';
+import { InfoTip } from '../components/InfoTip';
 import { useStore } from '../context/store';
 import { useToast } from '../components/Toast';
 import { downloadCsv, printPdf } from '../lib/exports';
@@ -58,13 +59,14 @@ export const WorkOrdersModule: React.FC = () => {
   return (
     <div>
       <PageHeader eyebrow="MRO · Execution" title="Work Orders"
-        sub="Drag jobs across the board to update execution state."
+        sub="Drag jobs across the board to update execution state." info="wo.page"
         actions={<>
           <button className="btn ghost" onClick={exportWoCsv}><Download size={15} /> CSV</button>
           <button className="btn ghost" onClick={exportWoPdf}><Download size={15} /> PDF</button>
           <button className="btn primary" disabled={!canWrite} title={canWrite ? '' : 'You lack write access to Work Orders'} onClick={() => setCreating(true)}><Plus size={15} /> New Work Order</button>
         </>} />
 
+      <div className="row gap-8 muted" style={{ fontSize: 12, marginBottom: 10 }}>How to read a job card<InfoTip k="wo.card" size={13} /></div>
       <div style={{ display: 'grid', gridTemplateColumns: `repeat(${COLS.length}, 1fr)`, gap: 14, alignItems: 'start' }}>
         {COLS.map(col => {
           const items = workOrders.filter(w => w.state === col.key);
@@ -75,7 +77,7 @@ export const WorkOrdersModule: React.FC = () => {
               style={{ background: 'var(--bg-deep)', border: `1px solid ${drag ? 'var(--line-bright)' : 'var(--line)'}`, borderRadius: 'var(--radius)', minHeight: 200, transition: 'border-color .12s' }}>
               <div className="row between" style={{ padding: '12px 14px', borderBottom: '1px solid var(--line)' }}>
                 <span className="row gap-8" style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-hi)' }}>
-                  <span style={{ width: 8, height: 8, borderRadius: 3, background: col.color }} />{col.label}
+                  <span style={{ width: 8, height: 8, borderRadius: 3, background: col.color }} />{col.label}<InfoTip k={`wo.col.${col.key}`} size={12} />
                 </span>
                 <span className="badge muted" style={{ fontSize: 9 }}>{items.length}</span>
               </div>
@@ -145,34 +147,34 @@ const NewWorkOrderDrawer: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         <div className="row between" style={{ padding: '18px 22px', borderBottom: '1px solid var(--line)' }}>
           <div className="row gap-12">
             <div style={{ width: 40, height: 40, borderRadius: 10, background: 'var(--bg-elevated)', display: 'grid', placeItems: 'center' }}><Wrench size={20} className="tcyan" /></div>
-            <div><div className="hi" style={{ fontSize: 17, fontWeight: 700 }}>New Work Order</div><div className="muted" style={{ fontSize: 12.5 }}>Opens in Backlog</div></div>
+            <div><div className="hi" style={{ fontSize: 17, fontWeight: 700 }}>New Work Order<InfoTip k="wo.new" size={14} /></div><div className="muted" style={{ fontSize: 12.5 }}>Opens in Backlog</div></div>
           </div>
           <button className="btn ghost sm" onClick={onClose} style={{ padding: 8 }}><X size={16} /></button>
         </div>
         <div style={{ padding: 22 }}>
-          <Field label="Aircraft">
+          <Field label="Aircraft" info="wo.new.aircraft">
             <select className="select" value={aircraftId} onChange={e => setAircraftId(e.target.value)}>
               {aircraft.map(a => <option key={a.id} value={a.id}>{a.registration} — {a.model} {a.variant}</option>)}
             </select>
           </Field>
-          <Field label="Title"><input className="input" placeholder="e.g. Replace No.2 hydraulic pump" value={title} onChange={e => setTitle(e.target.value)} /></Field>
+          <Field label="Title" info="wo.new.title"><input className="input" placeholder="e.g. Replace No.2 hydraulic pump" value={title} onChange={e => setTitle(e.target.value)} /></Field>
           <div className="grid-2col" style={{ gap: 12 }}>
-            <Field label="Type">
+            <Field label="Type" info="wo.new.type">
               <select className="select" value={type} onChange={e => setType(e.target.value as WorkOrder['type'])}>
                 <option value="scheduled">Scheduled</option><option value="unscheduled">Unscheduled</option>
                 <option value="ad-sb">AD / SB</option><option value="mod">Modification</option>
               </select>
             </Field>
-            <Field label="Priority">
+            <Field label="Priority" info="wo.new.priority">
               <select className="select" value={priority} onChange={e => setPriority(e.target.value as WorkOrder['priority'])}>
                 <option value="low">Low</option><option value="med">Medium</option>
                 <option value="high">High</option><option value="aog">AOG</option>
               </select>
             </Field>
-            <Field label="Est. Man-Hours"><input className="input num" type="number" value={manHoursEst} onChange={e => setManHoursEst(e.target.value)} /></Field>
-            <Field label="Due Date"><input className="input" type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} /></Field>
-            <Field label="Assignee"><input className="input" placeholder="Engineer name" value={assignee} onChange={e => setAssignee(e.target.value)} /></Field>
-            <Field label="Zone"><input className="input" placeholder="e.g. ENG-2" value={zone} onChange={e => setZone(e.target.value)} /></Field>
+            <Field label="Est. Man-Hours" info="wo.new.hours"><input className="input num" type="number" value={manHoursEst} onChange={e => setManHoursEst(e.target.value)} /></Field>
+            <Field label="Due Date" info="wo.new.due"><input className="input" type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} /></Field>
+            <Field label="Assignee" info="wo.new.assignee"><input className="input" placeholder="Engineer name" value={assignee} onChange={e => setAssignee(e.target.value)} /></Field>
+            <Field label="Zone" info="wo.new.zone"><input className="input" placeholder="e.g. ENG-2" value={zone} onChange={e => setZone(e.target.value)} /></Field>
           </div>
           <button className="btn primary" style={{ width: '100%', justifyContent: 'center', marginTop: 18, padding: 12 }} onClick={save}><Check size={16} /> Create Work Order</button>
         </div>
@@ -181,9 +183,9 @@ const NewWorkOrderDrawer: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   );
 };
 
-const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+const Field: React.FC<{ label: string; children: React.ReactNode; info?: string }> = ({ label, children, info }) => (
   <div style={{ marginBottom: 14 }}>
-    <div className="eyebrow" style={{ marginBottom: 8 }}>{label}</div>
+    <div className="eyebrow" style={{ marginBottom: 8, display: 'flex', alignItems: 'center' }}>{label}{info && <InfoTip k={info} size={12} />}</div>
     {children}
   </div>
 );

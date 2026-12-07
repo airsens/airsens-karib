@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, AlertTriangle, Check, ShieldAlert } from 'lucide-react';
 import { useStore } from '../context/store';
+import { InfoTip } from '../components/InfoTip';
 
 const ATA_CHAPTERS = [
   ['21', 'Air Conditioning'], ['24', 'Electrical Power'], ['27', 'Flight Controls'],
@@ -49,7 +50,7 @@ export const RaiseDefectDrawer: React.FC<{ aircraftId: string; onClose: () => vo
         <div className="row between" style={{ padding: '18px 22px', borderBottom: '1px solid var(--line)' }}>
           <div className="row gap-12">
             <div style={{ width: 40, height: 40, borderRadius: 10, background: 'var(--bg-elevated)', display: 'grid', placeItems: 'center' }}><AlertTriangle size={20} className="tamber" /></div>
-            <div><div className="hi" style={{ fontSize: 17, fontWeight: 700 }}>Raise Defect</div><div className="muted num" style={{ fontSize: 12.5 }}>{ac.registration} · {ac.model}</div></div>
+            <div><div className="hi" style={{ fontSize: 17, fontWeight: 700 }}>Raise Defect<InfoTip k="defect.page" size={14} /></div><div className="muted num" style={{ fontSize: 12.5 }}>{ac.registration} · {ac.model}</div></div>
           </div>
           <button className="btn ghost sm" onClick={onClose} style={{ padding: 8 }}><X size={16} /></button>
         </div>
@@ -62,15 +63,15 @@ export const RaiseDefectDrawer: React.FC<{ aircraftId: string; onClose: () => vo
           </div>
         ) : (
           <div style={{ padding: 22 }}>
-            <Field label="ATA Chapter">
+            <Field label="ATA Chapter" info="defect.ata">
               <select className="select" value={ata} onChange={e => setAta(e.target.value)}>
                 {ATA_CHAPTERS.map(([n, name]) => <option key={n} value={n}>ATA {n} — {name}</option>)}
               </select>
             </Field>
-            <Field label="Description">
+            <Field label="Description" info="defect.desc">
               <textarea className="input" rows={3} placeholder="Describe the defect…" value={description} onChange={e => setDescription(e.target.value)} style={{ resize: 'vertical' }} />
             </Field>
-            <Field label="Severity">
+            <Field label="Severity" info="defect.severity">
               <div className="row gap-8">
                 {(['minor', 'major', 'critical'] as const).map(s => (
                   <button key={s} className={`btn sm ${severity === s ? 'primary' : 'ghost'}`} style={{ flex: 1, justifyContent: 'center', textTransform: 'capitalize' }} onClick={() => setSeverity(s)}>{s}</button>
@@ -80,13 +81,13 @@ export const RaiseDefectDrawer: React.FC<{ aircraftId: string; onClose: () => vo
 
             <label className="row gap-8" style={{ margin: '4px 0 16px', cursor: 'pointer', fontSize: 13 }}>
               <input type="checkbox" checked={safetyCritical} onChange={e => setSafetyCritical(e.target.checked)} style={{ accentColor: 'var(--red)', width: 16, height: 16 }} />
-              <ShieldAlert size={15} className="tred" /> Safety-critical system (grounds aircraft)
+              <ShieldAlert size={15} className="tred" /> Safety-critical system (grounds aircraft)<InfoTip k="defect.safety" size={13} />
             </label>
 
             {/* live MEL classification */}
             <div className="panel panel-pad" style={{ background: 'var(--bg-deep)', borderLeft: `3px solid ${info.color}` }}>
               <div className="row between">
-                <span className="eyebrow">Auto-classified as</span>
+                <span className="eyebrow" style={{ display: 'flex', alignItems: 'center' }}>Auto-classified as<InfoTip k="defect.mel" size={12} /></span>
                 <span className="badge" style={{ color: info.color, border: `1px solid ${info.color}`, background: 'transparent' }}>MEL Category {cat}</span>
               </div>
               <div className="hi" style={{ fontSize: 15, fontWeight: 700, marginTop: 8 }}>Rectify: {info.days}</div>
@@ -103,9 +104,9 @@ export const RaiseDefectDrawer: React.FC<{ aircraftId: string; onClose: () => vo
   );
 };
 
-const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+const Field: React.FC<{ label: string; children: React.ReactNode; info?: string }> = ({ label, children, info }) => (
   <div style={{ marginBottom: 14 }}>
-    <div className="eyebrow" style={{ marginBottom: 8 }}>{label}</div>
+    <div className="eyebrow" style={{ marginBottom: 8, display: 'flex', alignItems: 'center' }}>{label}{info && <InfoTip k={info} size={12} />}</div>
     {children}
   </div>
 );

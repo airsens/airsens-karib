@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { GitBranch, ShieldCheck, History, Upload, Plus, AlertTriangle, X, Check, Zap } from 'lucide-react';
-import { PageHeader, PanelHead, StatusBadge, Bar, KpiCard } from '../components/ui';
+import { PageHeader, PanelHead, StatusBadge, Bar, KpiCard, Th } from '../components/ui';
+import { InfoTip } from '../components/InfoTip';
 import { useStore } from '../context/store';
 import { useToast } from '../components/Toast';
 import { computeSFI, demoRepairs } from '../lib/structural';
@@ -21,15 +22,15 @@ export const ConfigurationModule: React.FC = () => {
   return (
     <div>
       <PageHeader eyebrow="CAMO · Lifecycle" title="Configuration Management"
-        sub="As-Designed → As-Built → As-Maintained lifecycle with deviation tracking." />
+        sub="As-Designed → As-Built → As-Maintained lifecycle with deviation tracking." info="config.page" />
       <div className="row gap-8 wrap" style={{ marginBottom: 18 }}>
-        <span className="eyebrow" style={{ alignSelf: 'center' }}>Aircraft</span>
+        <span className="eyebrow" style={{ alignSelf: 'center', display: 'flex', alignItems: 'center' }}>Aircraft<InfoTip k="config.picker" size={12} /></span>
         <select className="select" style={{ width: 260 }} value={acId} onChange={e => setAcId(e.target.value)}>
           {aircraft.map(a => <option key={a.id} value={a.id}>{a.registration} — {a.model} {a.variant}</option>)}
         </select>
       </div>
       <div className="panel fade-up">
-        <PanelHead title={`Configuration Evolution — ${ac?.registration ?? ''}`} icon={<GitBranch size={15} className="tcyan" />} />
+        <PanelHead title={`Configuration Evolution — ${ac?.registration ?? ''}`} info="config.timeline" icon={<GitBranch size={15} className="tcyan" />} />
         <div style={{ padding: 20 }}>
           {timeline.map((t, i) => (
             <div key={t.phase} className="row gap-16" style={{ marginBottom: i < timeline.length - 1 ? 0 : 0 }}>
@@ -86,14 +87,14 @@ export const StructuralModule: React.FC = () => {
   return (
     <div>
       <PageHeader eyebrow="Engineering · Structures" title="Structural Fatigue Index (DTE/DTI)"
-        sub="Live structural fatigue assessment — load path classification, WFD monitoring and inspection interval derivation."
+        sub="Live structural fatigue assessment — load path classification, WFD monitoring and inspection interval derivation." info="sfi.page"
         actions={<button className="btn primary" onClick={() => setShowAddRepair(true)}><Plus size={15} /> Log Repair</button>} />
 
       {/* Aircraft + environment controls */}
       <div className="panel panel-pad fade-up" style={{ marginBottom: 16 }}>
         <div className="grid-2col" style={{ gap: 20 }}>
           <div>
-            <div className="eyebrow" style={{ marginBottom: 8 }}>Aircraft</div>
+            <div className="eyebrow" style={{ marginBottom: 8, display: 'flex', alignItems: 'center' }}>Aircraft<InfoTip k="sfi.aircraft" size={12} /></div>
             <select className="select" value={acId} onChange={e => setAcId(e.target.value)}>
               {aircraft.map(a => <option key={a.id} value={a.id}>{a.registration} — {a.model} {a.variant}</option>)}
             </select>
@@ -103,7 +104,7 @@ export const StructuralModule: React.FC = () => {
           </div>
           <div>
             <div className="row between" style={{ marginBottom: 8 }}>
-              <span className="eyebrow">Environment Severity</span>
+              <span className="eyebrow" style={{ display: 'flex', alignItems: 'center' }}>Environment Severity<InfoTip k="sfi.env" size={12} /></span>
               <span className="num tcyan" style={{ fontSize: 13, fontWeight: 600 }}>{envSeverity}/5</span>
             </div>
             <input type="range" min={1} max={5} value={envSeverity} onChange={e => setEnvSeverity(+e.target.value)} style={{ width: '100%', accentColor: 'var(--cyan)' }} />
@@ -113,18 +114,18 @@ export const StructuralModule: React.FC = () => {
         <div className="grid-3col" style={{ gap: 16, marginTop: 16 }}>
           <div>
             <div className="row between" style={{ marginBottom: 8 }}>
-              <span className="eyebrow">Hard Landing Events</span>
+              <span className="eyebrow" style={{ display: 'flex', alignItems: 'center' }}>Hard Landing Events<InfoTip k="sfi.hard" size={12} /></span>
               <span className="num tamber" style={{ fontSize: 13, fontWeight: 600 }}>{hardLandings}</span>
             </div>
             <input type="range" min={0} max={20} value={hardLandings} onChange={e => setHardLandings(+e.target.value)} style={{ width: '100%', accentColor: 'var(--amber)' }} />
           </div>
           <div className="panel panel-pad" style={{ padding: 12, borderLeft: `3px solid ${sfi.bandColor}` }}>
-            <div className="eyebrow" style={{ fontSize: 9, marginBottom: 4 }}>Structural AF Modifier</div>
+            <div className="eyebrow" style={{ fontSize: 9, marginBottom: 4, display: 'flex', alignItems: 'center' }}>Structural AF Modifier<InfoTip k="sfi.mod" size={11} /></div>
             <div className="num" style={{ fontSize: 22, fontWeight: 800, color: sfi.bandColor }}>{sfi.structuralAFModifier.toFixed(2)}×</div>
             <div className="muted" style={{ fontSize: 10.5 }}>Applied to Amplification Factor</div>
           </div>
           <div className="panel panel-pad" style={{ padding: 12, borderLeft: `3px solid ${WFD_COLORS[sfi.wfdRisk]}` }}>
-            <div className="eyebrow" style={{ fontSize: 9, marginBottom: 4 }}>WFD Risk</div>
+            <div className="eyebrow" style={{ fontSize: 9, marginBottom: 4, display: 'flex', alignItems: 'center' }}>WFD Risk<InfoTip k="sfi.wfd" size={11} /></div>
             <div className="num" style={{ fontSize: 18, fontWeight: 700, color: WFD_COLORS[sfi.wfdRisk], textTransform: 'capitalize' }}>{sfi.wfdRisk}</div>
             <div className="muted" style={{ fontSize: 10.5 }}>Widespread Fatigue Damage</div>
           </div>
@@ -136,7 +137,7 @@ export const StructuralModule: React.FC = () => {
         <div className="panel panel-pad" style={{ borderLeft: `4px solid ${sfi.bandColor}` }}>
           <div className="row between" style={{ marginBottom: 12 }}>
             <div>
-              <div className="eyebrow" style={{ marginBottom: 4 }}>Structural Fatigue Index</div>
+              <div className="eyebrow" style={{ marginBottom: 4, display: 'flex', alignItems: 'center' }}>Structural Fatigue Index<InfoTip k="sfi.index" size={12} /></div>
               <div className="num" style={{ fontSize: 52, fontWeight: 800, color: sfi.bandColor, lineHeight: 1 }}>{sfi.fatigueIndex}</div>
               <div className="muted" style={{ fontSize: 11 }}>out of 100</div>
             </div>
@@ -155,14 +156,14 @@ export const StructuralModule: React.FC = () => {
 
         <div className="col gap-12">
           {[
-            { label: 'Primary Load Path Repairs', value: sfi.primaryRepairs, color: LOAD_PATH_COLORS.primary, warn: sfi.primaryRepairs >= 6 },
-            { label: 'Secondary Load Path Repairs', value: sfi.secondaryRepairs, color: LOAD_PATH_COLORS.secondary, warn: false },
-            { label: 'Tertiary Load Path Repairs', value: sfi.tertiaryRepairs, color: LOAD_PATH_COLORS.tertiary, warn: false },
+            { info: 'sfi.lp.primary', label: 'Primary Load Path Repairs', value: sfi.primaryRepairs, color: LOAD_PATH_COLORS.primary, warn: sfi.primaryRepairs >= 6 },
+            { info: 'sfi.lp.secondary', label: 'Secondary Load Path Repairs', value: sfi.secondaryRepairs, color: LOAD_PATH_COLORS.secondary, warn: false },
+            { info: 'sfi.lp.tertiary', label: 'Tertiary Load Path Repairs', value: sfi.tertiaryRepairs, color: LOAD_PATH_COLORS.tertiary, warn: false },
           ].map(s => (
             <div key={s.label} className="panel panel-pad" style={{ padding: 14, borderLeft: `3px solid ${s.color}` }}>
               <div className="row between">
                 <div>
-                  <div className="eyebrow" style={{ fontSize: 9 }}>{s.label}</div>
+                  <div className="eyebrow" style={{ fontSize: 9, display: 'flex', alignItems: 'center' }}>{s.label}<InfoTip k={s.info} size={11} /></div>
                   <div className="num" style={{ fontSize: 26, fontWeight: 800, color: s.warn ? 'var(--red)' : s.color, marginTop: 2 }}>{s.value}</div>
                 </div>
                 {s.warn && <AlertTriangle size={20} className="tred" />}
@@ -179,7 +180,7 @@ export const StructuralModule: React.FC = () => {
           <div className="row gap-12">
             <AlertTriangle size={18} style={{ color: WFD_COLORS[sfi.wfdRisk], flexShrink: 0 }} />
             <div>
-              <div className="hi" style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>Widespread Fatigue Damage Assessment</div>
+              <div className="hi" style={{ fontSize: 13, fontWeight: 700, marginBottom: 4, display: 'flex', alignItems: 'center' }}>Widespread Fatigue Damage Assessment<InfoTip k="sfi.wfdbanner" size={12} /></div>
               <div className="muted" style={{ fontSize: 12.5, lineHeight: 1.6 }}>{sfi.wfdMessage}</div>
             </div>
           </div>
@@ -191,13 +192,14 @@ export const StructuralModule: React.FC = () => {
         {(['overview', 'repairs', 'intervals', 'drivers'] as const).map(t => (
           <button key={t} className={`btn sm ${activeTab === t ? 'primary' : 'ghost'}`} onClick={() => setActiveTab(t)} style={{ textTransform: 'capitalize' }}>{t === 'intervals' ? 'Inspection Intervals' : t === 'drivers' ? 'Fatigue Drivers' : t.charAt(0).toUpperCase() + t.slice(1)}</button>
         ))}
+        <InfoTip k="sfi.tabs" size={13} />
       </div>
 
       {/* Overview tab */}
       {activeTab === 'overview' && (
         <div className="grid-2col fade-up" style={{ gap: 14 }}>
           <div className="panel">
-            <PanelHead title="Load Path Summary" icon={<ShieldCheck size={15} className="tcyan" />} />
+            <PanelHead title="Load Path Summary" info="sfi.lpsum" icon={<ShieldCheck size={15} className="tcyan" />} />
             <div style={{ padding: 18 }}>
               {(['primary', 'secondary', 'tertiary'] as LoadPath[]).map(lp => {
                 const lpRepairs = repairs.filter(r => r.loadPath === lp);
@@ -218,7 +220,7 @@ export const StructuralModule: React.FC = () => {
             </div>
           </div>
           <div className="panel">
-            <PanelHead title="Engineering Summary" icon={<Zap size={15} className="tamber" />} />
+            <PanelHead title="Engineering Summary" info="sfi.eng" icon={<Zap size={15} className="tamber" />} />
             <div style={{ padding: 18 }}>
               {[
                 { label: 'Total Repairs Logged', val: repairs.length },
@@ -240,10 +242,10 @@ export const StructuralModule: React.FC = () => {
       {/* Repairs tab */}
       {activeTab === 'repairs' && (
         <div className="panel fade-up">
-          <PanelHead title={`Logged Repairs (${repairs.length})`} icon={<AlertTriangle size={15} className="tamber" />}
+          <PanelHead title={`Logged Repairs (${repairs.length})`} info="sfi.repairs" icon={<AlertTriangle size={15} className="tamber" />}
             right={<button className="btn ghost sm" onClick={() => setShowAddRepair(true)}><Plus size={14} /> Add</button>} />
           <table className="tbl">
-            <thead><tr><th>ID</th><th>Location</th><th>ATA</th><th>Type</th><th>Load Path</th><th>DTI Cat</th><th>Corrosion</th><th>Hard Ldg</th><th>Date</th><th></th></tr></thead>
+            <thead><tr><Th info="sfi.col.id">ID</Th><Th info="sfi.col.loc">Location</Th><Th info="sfi.col.ata">ATA</Th><Th info="sfi.col.type">Type</Th><Th info="sfi.col.lp">Load Path</Th><Th info="sfi.col.dti">DTI Cat</Th><Th info="sfi.col.corr">Corrosion</Th><Th info="sfi.col.hard">Hard Ldg</Th><Th info="sfi.col.date">Date</Th><th></th></tr></thead>
             <tbody>
               {repairs.map(r => (
                 <tr key={r.id}>
@@ -267,10 +269,10 @@ export const StructuralModule: React.FC = () => {
       {/* Intervals tab */}
       {activeTab === 'intervals' && (
         <div className="panel fade-up">
-          <PanelHead title="Derived Inspection Intervals" icon={<ShieldCheck size={15} className="tcyan" />}
+          <PanelHead title="Derived Inspection Intervals" info="sfi.intervals" icon={<ShieldCheck size={15} className="tcyan" />}
             right={<span className="muted" style={{ fontSize: 11.5 }}>Intervals reduced by load path severity × DTI category × SFI</span>} />
           <table className="tbl">
-            <thead><tr><th>Repair ID</th><th>Location</th><th>Interval (FH)</th><th>Interval (FC)</th><th>Rationale</th></tr></thead>
+            <thead><tr><Th info="sfi.col.id">Repair ID</Th><Th info="sfi.col.loc">Location</Th><Th info="sfi.col.fh">Interval (FH)</Th><Th info="sfi.col.fc">Interval (FC)</Th><Th info="sfi.col.why">Rationale</Th></tr></thead>
             <tbody>
               {sfi.repairIntervals.map(ri => {
                 const repair = repairs.find(r => r.id === ri.repairId);
@@ -292,7 +294,7 @@ export const StructuralModule: React.FC = () => {
       {/* Drivers tab */}
       {activeTab === 'drivers' && (
         <div className="panel fade-up">
-          <PanelHead title="Fatigue Index Drivers" icon={<Zap size={15} className="tamber" />} />
+          <PanelHead title="Fatigue Index Drivers" info="sfi.drivers" icon={<Zap size={15} className="tamber" />} />
           <div style={{ padding: 20 }}>
             {sfi.drivers.map((d, i) => (
               <div key={d.label} style={{ marginBottom: 18 }}>
@@ -307,7 +309,7 @@ export const StructuralModule: React.FC = () => {
               </div>
             ))}
             <div className="panel panel-pad" style={{ marginTop: 20, background: 'var(--bg-deep)', borderLeft: '3px solid var(--cyan)' }}>
-              <div className="eyebrow" style={{ marginBottom: 8 }}>Model Basis</div>
+              <div className="eyebrow" style={{ marginBottom: 8, display: 'flex', alignItems: 'center' }}>Model Basis<InfoTip k="sfi.basis" size={12} /></div>
               <div className="muted" style={{ fontSize: 12, lineHeight: 1.7 }}>
                 Structural Fatigue Index computed per Promise Benebo's engineering model: takeoff/landing cycles, pressurisation cycles, environment and corrosion, hard landings, and accumulated repairs weighted by load path (Primary 3×, Secondary 1.5×, Tertiary 0.5×) and DTI category. WFD threshold per AMC 20-20 and FAA AC 91-56. Damage tolerance intervals derived from stress-raiser coalescence risk above 6 primary load path repairs.
               </div>
@@ -344,17 +346,17 @@ const AddRepairDrawer: React.FC<{ onClose: () => void; onSave: (r: StructuralRep
         <div className="row between" style={{ padding: '18px 22px', borderBottom: '1px solid var(--line)' }}>
           <div className="row gap-12">
             <div style={{ width: 40, height: 40, borderRadius: 10, background: 'var(--bg-elevated)', display: 'grid', placeItems: 'center' }}><ShieldCheck size={20} className="tcyan" /></div>
-            <div><div className="hi" style={{ fontSize: 17, fontWeight: 700 }}>Log Structural Repair</div><div className="muted num" style={{ fontSize: 12 }}>{id}</div></div>
+            <div><div className="hi" style={{ fontSize: 17, fontWeight: 700, display: 'flex', alignItems: 'center' }}>Log Structural Repair<InfoTip k="sfi.log" size={14} /></div><div className="muted num" style={{ fontSize: 12 }}>{id}</div></div>
           </div>
           <button className="btn ghost sm" onClick={onClose} style={{ padding: 8 }}><X size={16} /></button>
         </div>
         <div style={{ padding: 22 }}>
-          <F label="Location / Description"><input className="input" placeholder="e.g. Wing lower skin STA 540" value={location} onChange={e => setLocation(e.target.value)} /></F>
+          <F label="Location / Description" info="sfi.log.loc"><input className="input" placeholder="e.g. Wing lower skin STA 540" value={location} onChange={e => setLocation(e.target.value)} /></F>
           <div className="grid-2col" style={{ gap: 12 }}>
-            <F label="ATA Zone"><select className="select" value={ataZone} onChange={e => setAtaZone(e.target.value)}>{ATA_ZONES.map(z => <option key={z}>{z}</option>)}</select></F>
-            <F label="Repair Type"><select className="select" value={repairType} onChange={e => setRepairType(e.target.value as RepairType)}>{REPAIR_TYPES.map(t => <option key={t}>{t}</option>)}</select></F>
+            <F label="ATA Zone" info="sfi.log.ata"><select className="select" value={ataZone} onChange={e => setAtaZone(e.target.value)}>{ATA_ZONES.map(z => <option key={z}>{z}</option>)}</select></F>
+            <F label="Repair Type" info="sfi.log.type"><select className="select" value={repairType} onChange={e => setRepairType(e.target.value as RepairType)}>{REPAIR_TYPES.map(t => <option key={t}>{t}</option>)}</select></F>
           </div>
-          <F label="Load Path Classification">
+          <F label="Load Path Classification" info="sfi.log.lp">
             <div className="col gap-8">
               {(['primary', 'secondary', 'tertiary'] as LoadPath[]).map(lp => (
                 <button key={lp} className="row gap-12" onClick={() => setLoadPath(lp)}
@@ -369,7 +371,7 @@ const AddRepairDrawer: React.FC<{ onClose: () => void; onSave: (r: StructuralRep
               ))}
             </div>
           </F>
-          <F label="DTI Category">
+          <F label="DTI Category" info="sfi.log.dti">
             <div className="row gap-8">
               {(['A', 'B', 'C'] as DTICategory[]).map(c => (
                 <button key={c} className={`btn sm ${dtiCategory === c ? 'primary' : 'ghost'}`} style={{ flex: 1, justifyContent: 'center' }} onClick={() => setDtiCategory(c)}>
@@ -382,7 +384,7 @@ const AddRepairDrawer: React.FC<{ onClose: () => void; onSave: (r: StructuralRep
             {[['corrosion', corrosion, setCorrosion, 'Corrosion involved in this repair'], ['hardLanding', hardLanding, setHardLanding, 'Associated with a hard landing event']].map(([key, val, setter, label]) => (
               <label key={key as string} className="row gap-8" style={{ cursor: 'pointer', fontSize: 13 }}>
                 <input type="checkbox" checked={val as boolean} onChange={e => (setter as Function)(e.target.checked)} style={{ accentColor: 'var(--cyan)', width: 16, height: 16 }} />
-                {label as string}
+                {label as string}<InfoTip k={`sfi.log.${key as string}`} size={12} />
               </label>
             ))}
           </div>
@@ -392,8 +394,8 @@ const AddRepairDrawer: React.FC<{ onClose: () => void; onSave: (r: StructuralRep
     </>
   );
 };
-const F: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
-  <div style={{ marginBottom: 14 }}><div className="eyebrow" style={{ marginBottom: 8 }}>{label}</div>{children}</div>
+const F: React.FC<{ label: string; children: React.ReactNode; info?: string }> = ({ label, children, info }) => (
+  <div style={{ marginBottom: 14 }}><div className="eyebrow" style={{ marginBottom: 8, display: 'flex', alignItems: 'center' }}>{label}{info && <InfoTip k={info} size={12} />}</div>{children}</div>
 );
 
 /* ---------------- AGEING AIRCRAFT ---------------- */
@@ -450,18 +452,18 @@ export const AgeingModule: React.FC = () => {
   return (
     <div>
       <PageHeader eyebrow="Engineering · Compliance" title="Ageing Aircraft & Structural Integrity"
-        sub="SSID · ASIP · CPCP · FAR 26 / EASA Part-26 compliance per AMC 20-20 & ICAO requirements."
+        sub="SSID · ASIP · CPCP · FAR 26 / EASA Part-26 compliance per AMC 20-20 & ICAO requirements." info="age.page"
         actions={<button className="btn primary" onClick={() => toast.push('Ageing-inspection scheduling is coming soon. Create a Work Order to track it now.')}><Plus size={15} /> Schedule Inspection</button>} />
       <div className="grid kpi-grid" style={{ marginBottom: 16 }}>
-        <KpiCard label="Oldest Airframe" value={`${aged[0]?.age ?? 0} yrs`} sub={aged[0]?.registration} accent="var(--amber)" icon={<History size={18} />} />
-        <KpiCard label="Avg Fleet Age" value={`${aged.length ? (aged.reduce((s, a) => s + a.age, 0) / aged.length).toFixed(1) : 0} yrs`} sub="Across fleet" accent="var(--cyan)" icon={<History size={18} />} delay={60} />
-        <KpiCard label="Over 15 yrs" value={aged.filter(a => a.age > 15).length} sub="Enhanced WFD programme" accent="var(--red)" icon={<AlertTriangle size={18} />} delay={120} />
-        <KpiCard label="Active Programmes" value={programs.length} sub="Structural compliance" accent="var(--green)" icon={<ShieldCheck size={18} />} delay={180} />
+        <KpiCard label="Oldest Airframe" info="age.kpi.oldest" value={`${aged[0]?.age ?? 0} yrs`} sub={aged[0]?.registration} accent="var(--amber)" icon={<History size={18} />} />
+        <KpiCard label="Avg Fleet Age" info="age.kpi.avg" value={`${aged.length ? (aged.reduce((s, a) => s + a.age, 0) / aged.length).toFixed(1) : 0} yrs`} sub="Across fleet" accent="var(--cyan)" icon={<History size={18} />} delay={60} />
+        <KpiCard label="Over 15 yrs" info="age.kpi.over15" value={aged.filter(a => a.age > 15).length} sub="Enhanced WFD programme" accent="var(--red)" icon={<AlertTriangle size={18} />} delay={120} />
+        <KpiCard label="Active Programmes" info="age.kpi.programs" value={programs.length} sub="Structural compliance" accent="var(--green)" icon={<ShieldCheck size={18} />} delay={180} />
       </div>
 
       {/* Compliance programmes — full detail */}
       <div className="panel fade-up" style={{ marginBottom: 14 }}>
-        <PanelHead title="Structural Integrity & Ageing Programmes" icon={<ShieldCheck size={15} className="tgreen" />}
+        <PanelHead title="Structural Integrity & Ageing Programmes" info="age.programs" icon={<ShieldCheck size={15} className="tgreen" />}
           right={<span className="muted" style={{ fontSize: 11 }}>Per EASA Part-26, AMC 20-20, FAA FAR 26</span>} />
         <div className="col" style={{ padding: '0 0 8px' }}>
           {programs.map((p, i) => (
@@ -485,7 +487,7 @@ export const AgeingModule: React.FC = () => {
 
       <div className="grid-2col">
         <div className="panel fade-up">
-          <PanelHead title="Fleet by Age" icon={<History size={15} className="tamber" />} />
+          <PanelHead title="Fleet by Age" info="age.fleet" icon={<History size={15} className="tamber" />} />
           <div style={{ padding: 18 }}>
             {aged.slice(0, 8).map(a => (
               <div key={a.id} style={{ marginBottom: 13 }}>
@@ -503,7 +505,7 @@ export const AgeingModule: React.FC = () => {
           </div>
         </div>
         <div className="panel fade-up" style={{ animationDelay: '80ms' }}>
-          <PanelHead title="Programme Requirements by Age" icon={<ShieldCheck size={15} className="tgreen" />} />
+          <PanelHead title="Programme Requirements by Age" info="age.req" icon={<ShieldCheck size={15} className="tgreen" />} />
           <div style={{ padding: 18 }}>
             {[
               { label: '8+ years', prog: 'CPCP baseline required', color: 'var(--cyan)' },
