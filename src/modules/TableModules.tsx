@@ -8,8 +8,7 @@ import {
 } from 'lucide-react';
 import { PageHeader, PanelHead, StatusBadge, Bar, KpiCard, Th } from '../components/ui';
 import { InfoTip } from '../components/InfoTip';
-import { adsb } from '../data/seed';
-import { AssignTaskDrawer, CompareRevDrawer, AddPartDrawer, AddResourceDrawer, ResourceDetailDrawer, NewQuotationDrawer, InvoiceDetailDrawer, resourceStatus, invoiceBadge } from './MroDrawers';
+import { AddDirectiveDrawer, DirectiveDetailDrawer, AssignTaskDrawer, CompareRevDrawer, AddPartDrawer, AddResourceDrawer, ResourceDetailDrawer, NewQuotationDrawer, InvoiceDetailDrawer, resourceStatus, invoiceBadge } from './MroDrawers';
 import { useStore } from '../context/store';
 import { useToast } from '../components/Toast';
 import { downloadCsv, printPdf } from '../lib/exports';
@@ -23,6 +22,10 @@ const tooltipStyle = {
 /* ---------------- AD / SB ---------------- */
 export const AdSbModule: React.FC = () => {
   const toast = useToast();
+  const { adsb, can } = useStore();
+  const [adding, setAdding] = useState(false);
+  const [sel, setSel] = useState<string | null>(null);
+  const canWrite = can('adsb', 'write');
   const [k, setK] = useState<'all' | 'AD' | 'SB'>('all');
   const list = adsb.filter(a => k === 'all' || a.kind === k);
 
@@ -50,7 +53,7 @@ export const AdSbModule: React.FC = () => {
     <div>
       <PageHeader eyebrow="CAMO · Compliance" title="AD / SB Tracking"
         sub="Airworthiness Directives & Service Bulletins with fleet compliance status." info="adsb.page"
-        actions={<><button className="btn ghost" onClick={exportAdsbCsv}><Download size={15} /> CSV</button><button className="btn ghost" onClick={exportAdsbPdf}><Download size={15} /> PDF</button><button className="btn primary" onClick={() => toast.push('Adding AD/SB directives will be available when the regulatory data feed is connected.')}><Plus size={15} /> Add Directive</button></>} />
+        actions={<><button className="btn ghost" onClick={exportAdsbCsv}><Download size={15} /> CSV</button><button className="btn ghost" onClick={exportAdsbPdf}><Download size={15} /> PDF</button><button className="btn primary" disabled={!canWrite} title={canWrite ? '' : 'You lack write access to AD / SB Tracking'} onClick={() => setAdding(true)}><Plus size={15} /> Add Directive</button></>} />
       <div className="row gap-8" style={{ marginBottom: 16 }}>
         {(['all', 'AD', 'SB'] as const).map(f => (
           <button key={f} className={`btn sm ${k === f ? 'primary' : 'ghost'}`} onClick={() => setK(f)}>{f === 'all' ? 'All' : f}</button>
@@ -62,7 +65,7 @@ export const AdSbModule: React.FC = () => {
           <thead><tr><Th info="adsb.col.ref">Reference</Th><Th info="adsb.col.subject">Subject</Th><Th info="adsb.col.authority">Authority</Th><Th info="adsb.col.class">Class</Th><Th info="adsb.col.issued">Issued</Th><Th info="adsb.col.rev">Rev</Th><Th info="adsb.col.compliance">Compliance</Th><Th info="adsb.col.status">Status</Th></tr></thead>
           <tbody>
             {list.map(a => (
-              <tr key={a.id}>
+              <tr key={a.id} onClick={() => setSel(a.id)} tabIndex={0} onKeyDown={e => { if (e.key === 'Enter') setSel(a.id); }} style={{ cursor: 'pointer' }}>
                 <td><span className={`badge ${a.kind === 'AD' ? 'crit' : 'info'}`} style={{ fontSize: 9, marginRight: 8 }}>{a.kind}</span><span className="num hi">{a.ref}</span></td>
                 <td>{a.subject}</td>
                 <td><span className="badge muted">{a.authority}</span></td>
@@ -76,6 +79,8 @@ export const AdSbModule: React.FC = () => {
           </tbody>
         </table>
       </div>
+      {adding && <AddDirectiveDrawer onClose={() => setAdding(false)} />}
+      {sel && <DirectiveDetailDrawer id={sel} onClose={() => setSel(null)} />}
     </div>
   );
 };

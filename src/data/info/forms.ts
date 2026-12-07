@@ -72,4 +72,19 @@ export const formsInfo: Record<string, InfoEntry> = {
   /* ---- Compare Rev ---- */
   'form.mpdcmp': { title: 'Compare Revisions', what: 'Shows which tasks each revision of the planning document holds, side by side.', see: 'Two lists, one for each revision you choose.', how: 'Built from the Revision column of the task list on this page. The list is sample data for now.' },
   'form.mpdcmp.pick': { title: 'From and To', what: 'The older revision and the newer one you want to compare.' },
+
+  /* ---- AD / SB ---- */
+  'form.adsb': { title: 'Add Directive', what: 'Adds a new Airworthiness Directive (AD) or Service Bulletin (SB) to the tracking list.', see: 'A form with the notice\'s reference, subject, who issued it, its dates and which aircraft models it covers.', how: 'The notice appears at the top of the table, starting as Open with 0% compliance. It counts in AD / SB Open on the Command Deck. A reference that is already in the list is refused.' },
+  'form.adsb.kind': { title: 'Type', what: 'AD is a legal order from an aviation authority. SB is advice from the manufacturer. Choosing AD sets the class to Mandatory. Choosing SB sets it to Recommended.' },
+  'form.adsb.ref': { title: 'Reference', what: 'The official number on the notice, such as AD-2026-20-4. It must be unique in the list.' },
+  'form.adsb.subject': { title: 'Subject', what: 'What the notice is about, in plain words.' },
+  'form.adsb.authority': { title: 'Authority', what: 'Who issued it: EASA, FAA or OEM (the manufacturer).' },
+  'form.adsb.class': { title: 'Class', what: 'Mandatory must be done for the aircraft to fly legally. Recommended and Optional are the manufacturer\'s advice.' },
+  'form.adsb.issued': { title: 'Issued', what: 'The date the notice was published.' },
+  'form.adsb.effective': { title: 'Effective', what: 'The date it starts to apply. It cannot be earlier than the issue date.' },
+  'form.adsb.rev': { title: 'Revision', what: 'Which version of the notice this is. Use A, B, C and so on, or a dash for the original.' },
+  'form.adsb.models': { title: 'Applies to', what: 'The aircraft models the notice covers. The list shows the models in your fleet.', how: 'The detail panel uses it to show which of your aircraft are affected.' },
+  'form.adsb.detail': { title: 'Directive details', what: 'Everything recorded about one notice, and where you update its progress.', see: 'Its dates, who issued it, which of your aircraft it affects, and its status and compliance figure.', how: 'The aircraft affected are the ones whose model is in the notice\'s Applies to list. Compliance is a figure you enter. It is not worked out from the aircraft.' },
+  'form.adsb.status': { title: 'Status', what: 'Open means nothing done. In-work means started. Complied means finished on the whole fleet. N/A means it does not apply to you.', how: 'Choosing Complied sets compliance to 100%. Choosing Open sets it to 0%. In-work needs a figure above 0 and below 100.' },
+  'form.adsb.pct': { title: 'Fleet compliance %', what: 'How much of the work is done across your fleet, from 0 to 100.', how: 'The bar in the table is green at 100%, amber above 60% and red at 60% or below.' },
 };

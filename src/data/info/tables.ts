@@ -8,9 +8,9 @@ export const tablesInfo: Record<string, InfoEntry> = {
   'adsb.page': {
     title: 'AD / SB Tracking',
     what: 'AD means Airworthiness Directive. It is a legal order from an aviation authority that says something must be inspected or fixed. SB means Service Bulletin. It is advice from the manufacturer. This page tracks every notice and how far your fleet has got with each one.',
-    see: 'A table with one row per notice. The buttons at the top filter the list to ADs only or SBs only. The CSV and PDF buttons export what you are looking at. Add Directive will work once the regulatory feed is connected.',
-    how: 'Each row comes from the AD / SB list inside AirSENS.',
-    note: SAMPLE,
+    see: 'A table with one row per notice. The buttons at the top filter the list to ADs only or SBs only. The CSV and PDF buttons export what you are looking at. Add Directive adds a new notice. Click any row to see its details and update its status and compliance.',
+    how: 'Each row comes from the AD / SB list inside AirSENS. It starts with sample notices. Anything you add or update is kept in this browser.',
+    note: 'The starting list is sample data. The compliance figure is typed in by you. It is not worked out from the aircraft.',
   },
   'adsb.filters': {
     title: 'All / AD / SB filter',

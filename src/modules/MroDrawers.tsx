@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { Package, Wrench, FileText, Check, Plus, X, ClipboardCheck, Boxes, GitCompare } from 'lucide-react';
+import { Package, Wrench, FileText, Check, Plus, X, ClipboardCheck, Boxes, GitCompare, FileWarning } from 'lucide-react';
 import { Drawer, Field, Fact, ErrorLine } from '../components/Drawer';
 import { StatusBadge } from '../components/ui';
 import { useStore } from '../context/store';
 import { useToast } from '../components/Toast';
-import type { Resource, Invoice, InvoiceLine, Status } from '../data/types';
+import type { Resource, Invoice, InvoiceLine, Status, ADSB } from '../data/types';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const addDays = (iso: string, n: number) => { const d = new Date(iso); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
@@ -448,6 +448,120 @@ export const CompareRevDrawer: React.FC<{ tasks: MpdTask[]; onClose: () => void 
             <div style={{ marginBottom: 18 }}>{inTo.length ? inTo.map(row) : <div className="muted" style={{ fontSize: 12.5 }}>None listed.</div>}</div>
             <div className="muted" style={{ fontSize: 12 }}>Tasks still marked Superseded were replaced by a later revision. This list is sample data, so it only compares the six example tasks.</div>
           </>}
+    </Drawer>
+  );
+};
+
+
+/* ================= ADD DIRECTIVE (AD / SB) ================= */
+export const AddDirectiveDrawer: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+  const { aircraft, addDirective } = useStore();
+  const toast = useToast();
+  const models = Array.from(new Set(aircraft.map(a => a.model)));
+  const [kind, setKind] = useState<'AD' | 'SB'>('AD');
+  const [ref, setRef] = useState(''); const [subject, setSubject] = useState('');
+  const [authority, setAuthority] = useState<ADSB['authority']>('EASA');
+  const [classification, setClassification] = useState<ADSB['classification']>('mandatory');
+  const [issueDate, setIssueDate] = useState(today()); const [effectiveDate, setEffectiveDate] = useState(today());
+  const [revision, setRevision] = useState('—');
+  const [picked, setPicked] = useState<string[]>(models);
+  const [err, setErr] = useState('');
+  const save = () => {
+    if (!ref.trim()) return setErr('Enter the reference number.');
+    if (!subject.trim()) return setErr('Enter the subject.');
+    if (!picked.length) return setErr('Choose at least one aircraft model it applies to.');
+    if (effectiveDate < issueDate) return setErr('The effective date cannot be before the issue date.');
+    const r = addDirective({ ref, kind, subject: subject.trim(), authority, classification, issueDate, effectiveDate, revision: revision.trim() ? (revision.trim().toLowerCase().startsWith('rev') || revision.trim() === '—' ? revision.trim() : `Rev ${revision.trim()}`) : '—', applicableModels: picked, status: 'open', compliance: 0 });
+    if (!r.ok) return setErr(r.error ?? 'Could not add the directive.');
+    toast.push(`${ref.trim()} added. It starts as Open at 0%.`, 'success');
+    onClose();
+  };
+  return (
+    <Drawer title="Add Directive" subtitle="New AD or SB to track" icon={<FileWarning size={20} className="tcyan" />} info="form.adsb" onClose={onClose}>
+      <div className="grid-2col" style={{ gap: 12 }}>
+        <Field label="Type" info="form.adsb.kind">
+          <select className="select" value={kind} onChange={e => { const k = e.target.value as 'AD' | 'SB'; setKind(k); setClassification(k === 'AD' ? 'mandatory' : 'recommended'); }}>
+            <option value="AD">AD — Airworthiness Directive</option><option value="SB">SB — Service Bulletin</option>
+          </select>
+        </Field>
+        <Field label="Reference" info="form.adsb.ref"><input className="input num" placeholder={kind === 'AD' ? 'e.g. AD-2026-20-4' : 'e.g. SB-737-32-1190'} value={ref} onChange={e => setRef(e.target.value)} /></Field>
+      </div>
+      <Field label="Subject" info="form.adsb.subject"><input className="input" placeholder="e.g. Wing spar corrosion survey" value={subject} onChange={e => setSubject(e.target.value)} /></Field>
+      <div className="grid-2col" style={{ gap: 12 }}>
+        <Field label="Authority" info="form.adsb.authority">
+          <select className="select" value={authority} onChange={e => setAuthority(e.target.value as ADSB['authority'])}><option>EASA</option><option>FAA</option><option>OEM</option></select>
+        </Field>
+        <Field label="Class" info="form.adsb.class">
+          <select className="select" value={classification} onChange={e => setClassification(e.target.value as ADSB['classification'])}><option value="mandatory">Mandatory</option><option value="recommended">Recommended</option><option value="optional">Optional</option></select>
+        </Field>
+        <Field label="Issued" info="form.adsb.issued"><input className="input" type="date" value={issueDate} onChange={e => setIssueDate(e.target.value)} /></Field>
+        <Field label="Effective" info="form.adsb.effective"><input className="input" type="date" value={effectiveDate} onChange={e => setEffectiveDate(e.target.value)} /></Field>
+      </div>
+      <Field label="Revision" info="form.adsb.rev"><input className="input" placeholder="A, B, C or — for the original" value={revision} onChange={e => setRevision(e.target.value)} /></Field>
+      <Field label="Applies to" info="form.adsb.models">
+        <div className="row gap-8 wrap">
+          {models.map(m => (
+            <label key={m} className="row gap-8" style={{ fontSize: 13, cursor: 'pointer' }}>
+              <input type="checkbox" checked={picked.includes(m)} onChange={e => setPicked(p => e.target.checked ? [...p, m] : p.filter(x => x !== m))} />{m}
+            </label>
+          ))}
+        </div>
+      </Field>
+      <ErrorLine msg={err} />
+      <button className="btn primary" style={{ width: '100%', justifyContent: 'center', padding: 12 }} onClick={save}><Check size={16} /> Add Directive</button>
+    </Drawer>
+  );
+};
+
+/* ================= DIRECTIVE DETAIL ================= */
+export const DirectiveDetailDrawer: React.FC<{ id: string; onClose: () => void }> = ({ id, onClose }) => {
+  const { adsb, aircraft, updateDirective, can } = useStore();
+  const toast = useToast();
+  const a = adsb.find(x => x.id === id);
+  const [status, setStatus] = useState<ADSB['status']>(a?.status ?? 'open');
+  const [pct, setPct] = useState(String(a?.compliance ?? 0));
+  const [err, setErr] = useState('');
+  if (!a) return null;
+  const canEdit = can('adsb', 'edit');
+  const affected = aircraft.filter(x => a.applicableModels.includes(x.model));
+  const save = () => {
+    const p = parseFloat(pct);
+    if (isNaN(p) || p < 0 || p > 100) return setErr('Compliance must be between 0 and 100.');
+    if (status === 'open' && p > 0) return setErr('Open means nothing is done yet. Use In-work for a partly done notice.');
+    if (status === 'in-work' && (p <= 0 || p >= 100)) return setErr('In-work means started but not finished. Use a figure above 0 and below 100.');
+    updateDirective(a.id, { status, compliance: status === 'complied' ? 100 : p });
+    toast.push(`${a.ref} updated.`, 'success');
+    onClose();
+  };
+  return (
+    <Drawer title={a.ref} subtitle={a.subject} icon={<FileWarning size={20} className="tcyan" />} info="form.adsb.detail" onClose={onClose}>
+      <div className="grid-2col" style={{ gap: 16, marginBottom: 20 }}>
+        <Fact label="Type">{a.kind === 'AD' ? 'Airworthiness Directive' : 'Service Bulletin'}</Fact>
+        <Fact label="Authority">{a.authority}</Fact>
+        <Fact label="Class"><span style={{ textTransform: 'capitalize' }} className={a.classification === 'mandatory' ? 'tred' : ''}>{a.classification}</span></Fact>
+        <Fact label="Revision">{a.revision}</Fact>
+        <Fact label="Issued">{a.issueDate}</Fact>
+        <Fact label="Effective">{a.effectiveDate}</Fact>
+        <Fact label="Applies to">{a.applicableModels.join(', ')}</Fact>
+        <Fact label="Aircraft affected">{affected.length ? `${affected.length}: ${affected.map(x => x.registration).join(', ')}` : 'None in your fleet'}</Fact>
+      </div>
+      <div className="eyebrow" style={{ marginBottom: 8 }}>Progress</div>
+      {canEdit ? (
+        <>
+          <div className="grid-2col" style={{ gap: 12 }}>
+            <Field label="Status" info="form.adsb.status">
+              <select className="select" value={status} onChange={e => { const v = e.target.value as ADSB['status']; setStatus(v); if (v === 'complied') setPct('100'); if (v === 'open') setPct('0'); }}>
+                <option value="open">Open</option><option value="in-work">In-work</option><option value="complied">Complied</option><option value="n/a">N/A</option>
+              </select>
+            </Field>
+            <Field label="Fleet compliance %" info="form.adsb.pct"><input className="input num" type="number" min="0" max="100" disabled={status === 'complied'} value={pct} onChange={e => setPct(e.target.value)} /></Field>
+          </div>
+          <ErrorLine msg={err} />
+          <button className="btn primary" style={{ width: '100%', justifyContent: 'center', padding: 12 }} onClick={save}><Check size={16} /> Save</button>
+        </>
+      ) : (
+        <div className="hi" style={{ fontSize: 13.5 }}>{a.status} · {a.compliance}%<div className="muted" style={{ fontSize: 12, marginTop: 8 }}>You lack edit access to AD / SB Tracking.</div></div>
+      )}
     </Drawer>
   );
 };

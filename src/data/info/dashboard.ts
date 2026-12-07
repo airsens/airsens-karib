@@ -46,7 +46,7 @@ export const dashboardInfo: Record<string, InfoEntry> = {
     what: 'AD means Airworthiness Directive and SB means Service Bulletin. These are official safety notices from the aviation authorities and the manufacturers.',
     see: 'How many notices still need action on your fleet. Each one is work that has to be done or signed off.',
     how: 'Counted from the AD / SB list: every notice that is not marked Complied or N/A. So Open and In-work notices both count.',
-    note: 'For now the AD / SB list is a sample set. It will update live once the regulatory data feed is connected.',
+    note: 'The list starts as a sample set. Notices you add or mark Complied on the AD / SB page change this number at once.',
   },
 
   /* ---- charts ---- */

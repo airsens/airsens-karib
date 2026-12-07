@@ -7,7 +7,6 @@ import {
 import { Plane, Wrench, AlertTriangle, Package, TrendingUp, Activity, ArrowUpRight } from 'lucide-react';
 import { KpiCard, PageHeader, StatusBadge, PanelHead, Th } from '../components/ui';
 import { useStore } from '../context/store';
-import { adsb as seedAdsb } from '../data/seed';
 
 const tooltipStyle = {
   background: 'var(--bg-elevated)', border: '1px solid var(--line-bright)',
@@ -16,7 +15,7 @@ const tooltipStyle = {
 
 export const Dashboard: React.FC = () => {
   const nav = useNavigate();
-  const { aircraft, workOrders, flightLogs, defects, inventory } = useStore();
+  const { aircraft, workOrders, flightLogs, defects, inventory, adsb } = useStore();
 
   const KPI = {
     fleetSize: aircraft.length,
@@ -27,7 +26,7 @@ export const Dashboard: React.FC = () => {
     openWO: workOrders.filter(w => w.state !== 'closed').length,
     openDefects: defects.filter(d => d.status !== 'closed').length,
     lowStock: inventory.filter(i => i.qty < i.minQty).length,
-    adsbOpen: seedAdsb.filter(a => a.status !== 'complied' && a.status !== 'n/a').length,
+    adsbOpen: adsb.filter(a => a.status !== 'complied' && a.status !== 'n/a').length,
   };
 
   // 30-day utilization series

@@ -6,12 +6,12 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import type {
   Aircraft, Engine, FlightLog, Defect, MELItem, User, WorkOrder,
-  Component, AuditEntry, Organization, InventoryItem, Resource, Invoice, Inspection,
+  Component, AuditEntry, Organization, InventoryItem, Resource, Invoice, Inspection, ADSB,
 } from '../data/types';
 import {
   aircraft as seedAircraft, engines as seedEngines, flightLogs as seedFlights,
   defects as seedDefects, mel as seedMel, workOrders as seedWO,
-  components as seedComponents, seedUsers, organizations as seedOrgs, inventory as seedInventory,
+  components as seedComponents, adsb as seedAdsb, seedUsers, organizations as seedOrgs, inventory as seedInventory,
 } from '../data/seed';
 import { seedResources, seedInvoices } from '../data/seedExtra';
 
@@ -28,6 +28,7 @@ interface State {
   mel: MELItem[];
   workOrders: WorkOrder[];
   components: Component[];
+  adsb: ADSB[];
   users: User[];
   organizations: Organization[];
   audit: AuditEntry[];
@@ -46,6 +47,7 @@ function freshState(): State {
     mel: structuredClone(seedMel),
     workOrders: structuredClone(seedWO),
     components: structuredClone(seedComponents),
+    adsb: structuredClone(seedAdsb),
     users: structuredClone(seedUsers),
     organizations: structuredClone(seedOrgs),
     audit: [],
@@ -108,6 +110,8 @@ interface Store extends State {
   scheduleInspection: (i: { aircraftId: string; programme: string; title: string; dueDate: string; assignee: string; notes: string }) => string;
   installComponent: (c: { aircraftId: string; name: string; pn: string; sn: string; category: Component['category']; position: string; parentId: string | null; tbo: number; sinceOverhaul: number; lifeLimit: number | null; sinceNew: number }) => { ok: boolean; error?: string };
   removeComponent: (id: string) => void;
+  addDirective: (d: Omit<ADSB, 'id'>) => { ok: boolean; error?: string };
+  updateDirective: (id: string, patch: Partial<ADSB>) => void;
   addUser: (u: Omit<User, 'id' | 'createdAt'>) => void;
   updateUser: (id: string, patch: Partial<User>) => void;
   removeUser: (id: string) => void;
@@ -463,6 +467,28 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     audit('Removed component', `${c.name} · ${c.pn} / ${c.sn}`);
   };
 
+  const addDirective: Store['addDirective'] = (d) => {
+    const ref = d.ref.trim();
+    if (state.adsb.some(a => a.ref.toLowerCase() === ref.toLowerCase())) return { ok: false, error: `${ref} is already in the list.` };
+    const item: ADSB = { ...d, ref, id: `ADSB${Date.now()}` };
+    setState(s => ({ ...s, adsb: [item, ...s.adsb] }));
+    audit('Added directive', `${ref} · ${d.subject}`);
+    return { ok: true };
+  };
+
+  const updateDirective: Store['updateDirective'] = (id, patch) => {
+    const a = state.adsb.find(x => x.id === id);
+    if (!a) return;
+    setState(s => ({ ...s, adsb: s.adsb.map(x => {
+      if (x.id !== id) return x;
+      const n = { ...x, ...patch };
+      if (patch.compliance !== undefined) n.compliance = Math.max(0, Math.min(100, Math.round(patch.compliance)));
+      if (patch.status === 'complied') n.compliance = 100;
+      return n;
+    }) }));
+    audit('Updated directive', `${a.ref}${patch.status ? ` · ${patch.status}` : ''}${patch.compliance !== undefined ? ` · ${patch.compliance}%` : ''}`);
+  };
+
   const addUser: Store['addUser'] = (u) => {
     const user: User = { ...u, id: `U-${Date.now()}`, createdAt: new Date().toISOString().slice(0, 10) };
     setState(s => ({ ...s, users: [...s.users, user] }));
@@ -503,7 +529,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     users: scopedUsers,   // org-scoped — superadmins see all, org-admins see own org only
     currentUser, login, logout, can,
     logFlight, raiseDefect, closeDefect, createWorkOrder, moveWorkOrder, updateWorkOrder,
-    addPart, addResource, updateResource, addInvoice, updateInvoice, scheduleInspection, installComponent, removeComponent,
+    addPart, addResource, updateResource, addInvoice, updateInvoice, scheduleInspection, installComponent, removeComponent, addDirective, updateDirective,
     addUser, updateUser, removeUser,
     addOrganization, updateOrganization, removeOrganization,
     resetData,

@@ -81,14 +81,14 @@ const SCREENS: Record<string, ScreenSection> = {
       "A bar chart called Work Order Pipeline, with one bar for each stage of your maintenance jobs",
     ],
     howDerived:
-      "Nothing on this page is typed in by hand. The numbers are counted from the records already in AirSENS. Log a flight and the utilisation chart updates. Raise a safety-critical defect and the AOG count goes up. Move a work order and the pipeline changes. The one exception for now is AD / SB Open, which counts from a sample list built into the app. Low Stock Items counts the same parts list as the Inventory page.",
+      "Nothing on this page is typed in by hand. The numbers are counted from the records already in AirSENS. Log a flight and the utilisation chart updates. Raise a safety-critical defect and the AOG count goes up. Move a work order and the pipeline changes. AD / SB Open counts the list on the AD / SB page, which starts as a sample list. Low Stock Items counts the same parts list as the Inventory page.",
     infotips: [
       { label: 'Fleet Size', tip: "How many aircraft are on your register. The small line under it says how many of them are Airworthy right now." },
       { label: 'Aircraft on Ground (AOG)', tip: "Aircraft that cannot fly until something is fixed. An aircraft becomes AOG when a safety-critical defect (MEL Category A) is raised, and comes off AOG when the last open Category A defect is closed. Zero is what you want. Anything above zero shows in red." },
       { label: 'Open Work Orders', tip: "Every maintenance job that is not Closed, so Backlog, Planned, In Progress and QA all count. The small line says how many carry AOG priority." },
       { label: 'Open Defects', tip: "Faults that have been raised and not yet closed. The small line is how many of them were rated Critical when they were raised. A defect is closed with the Rectify button on the MEL page." },
       { label: 'Low Stock Items', tip: "Parts where the quantity on the shelf is below the minimum you set. These are the ones to re-order. It counts the same parts list as the Inventory page, so adding a part or changing a quantity moves it." },
-      { label: 'AD / SB Open', tip: "Airworthiness Directives and Service Bulletins that are not marked Complied or N/A. Open and In-work notices both count. It uses the sample list for now." },
+      { label: 'AD / SB Open', tip: "Airworthiness Directives and Service Bulletins that are not marked Complied or N/A. Open and In-work notices both count. It counts the list on the AD / SB page." },
       { label: 'Fleet Utilization chart', tip: "A line chart of block hours flown per day by the whole fleet, for the latest 30 days that have flights in them. A day with no logged flights is simply not shown. Hover over a point for the exact figure." },
       { label: 'Fleet Status ring', tip: "Green is Airworthy, amber is Due Soon, orange is Overdue and red is AOG, with the number of aircraft in each. A group with no aircraft is left out of the ring." },
       { label: 'Priority Aircraft table', tip: "AOG aircraft first, then the rest in order of whose next scheduled check is due soonest. It shows up to six. Click a row, or View all, to open the Aircraft page." },
@@ -270,9 +270,10 @@ const SCREENS: Record<string, ScreenSection> = {
       "Filter buttons: All, AD and SB",
       "A table with Reference, Subject, Authority, Class, Issued, Rev, Compliance and Status",
       "CSV and PDF export buttons that follow the filter you choose",
+      "Add Directive, which opens a side panel to add a new notice. Click any row to see its details and update its status and compliance",
     ],
     howDerived:
-      "For now this page runs on a sample list built into the app. The compliance percentage is stored on each notice, not worked out from your aircraft. The Command Deck counts every notice that is not Complied or N/A as open.",
+      "The page starts with a sample list. Notices you add or update are kept in this browser. The compliance percentage is a figure you enter on each notice, not worked out from your aircraft. The Command Deck counts every notice that is not Complied or N/A as open.",
     infotips: [
       { label: 'AD (Airworthiness Directive)', tip: "A legal order from an aviation authority. Mandatory ADs show in red in the Class column. They must be done for the aircraft to fly legally." },
       { label: 'SB (Service Bulletin)', tip: "A manufacturer's recommended inspection or modification. Often best practice but not always legally required." },
