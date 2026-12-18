@@ -482,15 +482,17 @@ const SCREENS: Record<string, ScreenSection> = {
     whatItIs:
       "This is Promise Benebo's Structural Fatigue Index (SFI) engine. It measures how tired an aircraft's structure is. Metal wears out from repeated stress, and every repair on a main structural part makes the aircraft a little more fragile. This page adds it all up into one score from 0 to 100. DTE is Damage Tolerance Evaluation and DTI is Damage Tolerance Inspection.",
     whatYouSee: [
-      "An aircraft picker, an Environment Severity slider and a Hard Landing Events slider",
+      "An aircraft picker, an Operating Environment drop-down (coastal, desert, high humidity or mixed) and a hard landings total",
+      "A Flight Profile bar showing short haul against long haul, worked out from the hours pilots log",
       "A Structural AF Modifier card and a WFD Risk card",
       "A large SFI score with a colour band, plus counts of Primary, Secondary and Tertiary repairs",
       "A warning banner when the number of primary repairs gets high",
-      "Four tabs: Overview, Repairs, Inspection Intervals and Fatigue Drivers",
-      "A Log Repair button that opens a form to add a repair",
+      "Five tabs: Overview, Repairs, Corrosion, Inspection Intervals and Fatigue Drivers",
+      "A One aircraft / Whole fleet switch. The fleet view lists every aircraft with its own score",
+      "A Log Repair button and a Record Corrosion button",
     ],
     howDerived:
-      "The score adds five parts: flight cycles (up to 25 points, measured against 20,000 cycles), pressurisation cycles (up to 10), environment (3 points for each step above 1, plus 0.8 for each corrosion repair), hard landings (1.5 each, up to 10) and the repairs themselves. Each repair counts by its load path (Primary 3, Secondary 1.5, Tertiary 0.5) times its DTI category (A 2.5, B 1.5, C 1.0). If the aircraft has 6 or more Primary repairs, the total is multiplied up. The repair list is held on screen only. It starts with six example repairs, goes back to them when you reload, and is the same for every aircraft you pick.",
+      "The score adds five parts: flight cycles (up to 25 points, measured against 20,000 cycles), pressurisation cycles (up to 10), environment (3 points for each step above 1, plus 0.8 for each corrosion repair), hard landings (1.5 each, up to 10) and the repairs themselves. Each repair counts by its load path (Primary 3, Secondary 1.5, Tertiary 0.5) times its DTI category (A 2.5, B 1.5, C 1.0). If the aircraft has 6 or more Primary repairs, the total is multiplied up. Repairs, corrosion, environment and hard landings are saved for each aircraft separately. Only the first aircraft starts with the six example repairs. Corrosion is recorded but not added to the score yet.",
     infotips: [
       { label: 'SFI score (0 to 100)', tip: "Safe is under 25. Elevated is 25 to 49. High is 50 to 74. Critical is 75 and above. Higher is worse." },
       { label: 'WFD Risk', tip: "Widespread Fatigue Damage is when many tiny cracks appear in one area and join up. AirSENS counts repairs on primary load paths: 4 or more is Emerging, 9 or more is Elevated and 12 or more is Critical. The banner message also changes at 6 and at 200." },
@@ -498,7 +500,10 @@ const SCREENS: Record<string, ScreenSection> = {
       { label: 'Load path: Secondary', tip: "Supporting structure. A repair here counts 1.5." },
       { label: 'Load path: Tertiary', tip: "Minor structure such as fairings. A repair here counts 0.5." },
       { label: 'DTI Category A, B and C', tip: "How critical a repair is for the damage tolerance programme. A is Critical and counts 2.5. B is Significant and counts 1.5. C is Standard and counts 1.0." },
-      { label: 'Environment Severity and Hard Landings', tip: "You set both by hand. They are not read from the aircraft. Each step of environment above 1 adds 3 points. Each hard landing adds 1.5 points, up to 10." },
+      { label: 'Operating environment', tip: "You pick it for each aircraft. Each environment has a 1 to 5 score under Assumptions (proposed values, for Promise to confirm). Each step above 1 adds 3 points." },
+      { label: 'Hard landings', tip: "Tick the hard landing box when logging a flight. Each one adds 1.5 points, up to 10. You can also type a number for ones before AirSENS." },
+      { label: 'Flight profile', tip: "A flight with 3 hours or less per landing counts as short haul, otherwise long haul. It is shown for information and does not change the score yet." },
+      { label: 'Corrosion tab', tip: "Where corrosion was found, on which part, on main or supporting structure, and how serious. Mark findings as treated when done." },
       { label: 'Structural AF Modifier', tip: "A multiplier made from the score: 1 plus (score divided by 100). It is meant to feed into the Amplification Factor page, but that page does not use it yet." },
       { label: 'Inspection Intervals tab', tip: "How often each repair should be inspected again. The starting gap is 12,000 flight hours and 8,000 cycles, shortened by the repair's load path, its DTI category and the SFI score, never by more than 70%. Short intervals show in red." },
       { label: 'Fatigue Drivers tab', tip: "The five parts of the score from biggest to smallest, each with its points and its share of the total." },

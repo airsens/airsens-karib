@@ -3,10 +3,14 @@
 // Persists to localStorage now; swap `persist`/`load` for API
 // calls later and the rest of the app is unchanged.
 // ============================================================
+import { demoRepairs } from '../lib/structural';
+import type { StructuralRepair } from '../lib/structural';
+import { defaultProfile, defaultSettings } from '../lib/structProfile';
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import type {
   Aircraft, Engine, FlightLog, Defect, MELItem, User, WorkOrder,
   Component, AuditEntry, Organization, InventoryItem, Resource, Invoice, Inspection, ADSB,
+  CorrosionFinding, StructProfile, StructSettings,
 } from '../data/types';
 import {
   aircraft as seedAircraft, engines as seedEngines, flightLogs as seedFlights,
@@ -29,6 +33,10 @@ interface State {
   workOrders: WorkOrder[];
   components: Component[];
   adsb: ADSB[];
+  structRepairs: (StructuralRepair & { aircraftId: string })[];
+  corrosion: CorrosionFinding[];
+  structProfiles: Record<string, StructProfile>;
+  structSettings: StructSettings;
   users: User[];
   organizations: Organization[];
   audit: AuditEntry[];
@@ -48,6 +56,11 @@ function freshState(): State {
     workOrders: structuredClone(seedWO),
     components: structuredClone(seedComponents),
     adsb: structuredClone(seedAdsb),
+    // the six example repairs belong to the first aircraft only; the others start empty
+    structRepairs: demoRepairs.map(r => ({ ...r, aircraftId: seedAircraft[0]?.id ?? '' })),
+    corrosion: [],
+    structProfiles: {},
+    structSettings: defaultSettings(),
     users: structuredClone(seedUsers),
     organizations: structuredClone(seedOrgs),
     audit: [],
@@ -89,6 +102,7 @@ function melCatFor(severity: Defect['severity'], safetyCritical: boolean): Defec
 export interface FlightEntry {
   aircraftId: string; date: string; from: string; to: string;
   blockHours: number; cycles: number; payloadKg: number; loadFactor: number;
+  hardLanding?: boolean; hardLandingNote?: string;
 }
 
 interface Store extends State {
@@ -110,6 +124,12 @@ interface Store extends State {
   scheduleInspection: (i: { aircraftId: string; programme: string; title: string; dueDate: string; assignee: string; notes: string }) => string;
   installComponent: (c: { aircraftId: string; name: string; pn: string; sn: string; category: Component['category']; position: string; parentId: string | null; tbo: number; sinceOverhaul: number; lifeLimit: number | null; sinceNew: number }) => { ok: boolean; error?: string };
   removeComponent: (id: string) => void;
+  addStructRepair: (aircraftId: string, r: Omit<StructuralRepair, 'id'>) => string;
+  removeStructRepair: (id: string) => void;
+  addCorrosion: (f: Omit<CorrosionFinding, 'id' | 'loggedBy'>) => string;
+  updateCorrosion: (id: string, patch: Partial<Pick<CorrosionFinding, 'status' | 'notes' | 'level'>>) => void;
+  setStructProfile: (aircraftId: string, patch: Partial<StructProfile>) => void;
+  setStructSettings: (patch: { shortHaulMaxHours?: number; envSeverity?: Partial<StructSettings['envSeverity']> }) => void;
   addDirective: (d: Omit<ADSB, 'id'>) => { ok: boolean; error?: string };
   updateDirective: (id: string, patch: Partial<ADSB>) => void;
   addUser: (u: Omit<User, 'id' | 'createdAt'>) => void;
@@ -216,6 +236,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         engineHours: e.blockHours, engineCycles: e.cycles,
         payloadKg: e.payloadKg, loadFactor: e.loadFactor,
         loggedBy: currentUser?.name ?? 'Unknown',
+        ...(e.hardLanding ? { hardLanding: true, hardLandingNote: (e.hardLandingNote ?? '').trim() } : {}),
       }, ...s.flightLogs];
 
       const aircraft = s.aircraft.map(a => a.id === e.aircraftId
@@ -278,7 +299,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const workOrders = autoWOs.length > 0 ? [...autoWOs, ...s.workOrders] : s.workOrders;
       return { ...s, flightLogs, aircraft, engines, components, workOrders };
     });
-    audit('Logged flight', `${e.aircraftId} · ${e.from}→${e.to} · ${e.blockHours}h / ${e.cycles}c`);
+    audit('Logged flight', `${e.aircraftId} · ${e.from}→${e.to} · ${e.blockHours}h / ${e.cycles}c${e.hardLanding ? ' · HARD LANDING' : ''}`);
   };
 
   const raiseDefect: Store['raiseDefect'] = (d) => {
@@ -467,6 +488,64 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     audit('Removed component', `${c.name} · ${c.pn} / ${c.sn}`);
   };
 
+  const addStructRepair: Store['addStructRepair'] = (aircraftId, r) => {
+    const max = state.structRepairs.reduce((m, x) => Math.max(m, parseInt(x.id.replace(/\D/g, ''), 10) || 0), 0);
+    const id = `RPR-${String(max + 1).padStart(3, '0')}`;
+    setState(s => ({ ...s, structRepairs: [...s.structRepairs, { ...r, id, aircraftId }] }));
+    const reg = state.aircraft.find(a => a.id === aircraftId)?.registration ?? aircraftId;
+    audit('Logged structural repair', `${id} · ${reg} · ${r.location} · ${r.loadPath}`);
+    return id;
+  };
+
+  const removeStructRepair: Store['removeStructRepair'] = (id) => {
+    const r = state.structRepairs.find(x => x.id === id);
+    if (!r) return;
+    setState(s => ({ ...s, structRepairs: s.structRepairs.filter(x => x.id !== id) }));
+    audit('Removed structural repair', `${id} · ${r.location}`);
+  };
+
+  const addCorrosion: Store['addCorrosion'] = (f) => {
+    const max = state.corrosion.reduce((m, x) => Math.max(m, parseInt(x.id.replace(/\D/g, ''), 10) || 0), 0);
+    const id = `COR-${String(max + 1).padStart(3, '0')}`;
+    const item: CorrosionFinding = { ...f, id, location: f.location.trim(), notes: f.notes.trim(), loggedBy: currentUser?.name ?? 'Unknown' };
+    setState(s => ({ ...s, corrosion: [item, ...s.corrosion] }));
+    const reg = state.aircraft.find(a => a.id === f.aircraftId)?.registration ?? f.aircraftId;
+    audit('Recorded corrosion', `${id} · ${reg} · ${f.member} · ${f.loadPath} · level ${f.level}`);
+    return id;
+  };
+
+  const updateCorrosion: Store['updateCorrosion'] = (id, patch) => {
+    const c = state.corrosion.find(x => x.id === id);
+    if (!c) return;
+    setState(s => ({ ...s, corrosion: s.corrosion.map(x => x.id === id ? { ...x, ...patch } : x) }));
+    audit('Updated corrosion record', `${id}${patch.status ? ` · ${patch.status}` : ''}`);
+  };
+
+  const setStructProfile: Store['setStructProfile'] = (aircraftId, patch) => {
+    setState(s => {
+      const cur = s.structProfiles[aircraftId] ?? defaultProfile();
+      const next = { ...cur, ...patch };
+      next.priorHardLandings = Math.max(0, Math.min(999, Math.round(next.priorHardLandings || 0)));
+      return { ...s, structProfiles: { ...s.structProfiles, [aircraftId]: next } };
+    });
+    const reg = state.aircraft.find(a => a.id === aircraftId)?.registration ?? aircraftId;
+    audit('Updated structural profile', `${reg}${patch.environment ? ` · environment ${patch.environment}` : ''}${patch.priorHardLandings !== undefined ? ` · earlier hard landings ${patch.priorHardLandings}` : ''}`);
+  };
+
+  const setStructSettings: Store['setStructSettings'] = (patch) => {
+    setState(s => {
+      const cur = s.structSettings;
+      const sev = { ...cur.envSeverity };
+      (Object.keys(patch.envSeverity ?? {}) as (keyof typeof sev)[]).forEach(k => {
+        const v = Math.round(Number(patch.envSeverity![k]));
+        if (!isNaN(v)) sev[k] = Math.max(1, Math.min(5, v));
+      });
+      const sh = patch.shortHaulMaxHours === undefined ? cur.shortHaulMaxHours : Math.max(0.5, Math.min(12, Number(patch.shortHaulMaxHours) || cur.shortHaulMaxHours));
+      return { ...s, structSettings: { shortHaulMaxHours: sh, envSeverity: sev } };
+    });
+    audit('Changed structural assumptions', JSON.stringify(patch));
+  };
+
   const addDirective: Store['addDirective'] = (d) => {
     const ref = d.ref.trim();
     if (state.adsb.some(a => a.ref.toLowerCase() === ref.toLowerCase())) return { ok: false, error: `${ref} is already in the list.` };
@@ -529,7 +608,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     users: scopedUsers,   // org-scoped — superadmins see all, org-admins see own org only
     currentUser, login, logout, can,
     logFlight, raiseDefect, closeDefect, createWorkOrder, moveWorkOrder, updateWorkOrder,
-    addPart, addResource, updateResource, addInvoice, updateInvoice, scheduleInspection, installComponent, removeComponent, addDirective, updateDirective,
+    addPart, addResource, updateResource, addInvoice, updateInvoice, scheduleInspection, installComponent, removeComponent, addDirective, updateDirective, addStructRepair, removeStructRepair, addCorrosion, updateCorrosion, setStructProfile, setStructSettings,
     addUser, updateUser, removeUser,
     addOrganization, updateOrganization, removeOrganization,
     resetData,

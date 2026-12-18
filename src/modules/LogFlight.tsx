@@ -2,13 +2,14 @@ import React, { useState } from 'react';
 import { X, BookOpen, Plane, ArrowRight, Check, Lock, PenLine } from 'lucide-react';
 import { useStore } from '../context/store';
 import { InfoTip } from '../components/InfoTip';
+import { classifySector } from '../lib/structProfile';
 
 const BASES = ['TNCM', 'TJSJ', 'MKJP', 'TBPB', 'TTPP', 'MDPC', 'TFFR', 'TFFF', 'TUPJ', 'TISX'];
 
 type Step = 'flight' | 'captain' | 'engineer' | 'done';
 
 export const LogFlightDrawer: React.FC<{ aircraftId: string; onClose: () => void }> = ({ aircraftId, onClose }) => {
-  const { aircraft, engines, users, currentUser, logFlight } = useStore();
+  const { aircraft, engines, users, currentUser, logFlight, structSettings } = useStore();
   const ac = aircraft.find(a => a.id === aircraftId)!;
   const engs = engines.filter(e => e.aircraftId === aircraftId);
 
@@ -20,6 +21,8 @@ export const LogFlightDrawer: React.FC<{ aircraftId: string; onClose: () => void
   const [cycles, setCycles] = useState('1');
   const [payloadKg, setPayloadKg] = useState('8000');
   const [loadFactor, setLoadFactor] = useState('80');
+  const [hardLanding, setHardLanding] = useState(false);
+  const [hardNote, setHardNote] = useState('');
 
   // ETL signatures
   const [captainName, setCaptainName] = useState('');
@@ -29,6 +32,8 @@ export const LogFlightDrawer: React.FC<{ aircraftId: string; onClose: () => void
 
   const bh = parseFloat(blockHours) || 0;
   const cy = parseInt(cycles) || 0;
+  const haul = bh > 0 ? classifySector(bh, cy, structSettings.shortHaulMaxHours) : null;
+  const hardFields = hardLanding ? { hardLanding: true, hardLandingNote: hardNote.trim() } : {};
 
   const submitFlight = () => {
     if (bh <= 0) { alert('Block hours must be greater than zero.'); return; }
@@ -50,6 +55,7 @@ export const LogFlightDrawer: React.FC<{ aircraftId: string; onClose: () => void
       blockHours: bh, cycles: cy,
       payloadKg: parseInt(payloadKg) || 0,
       loadFactor: (parseInt(loadFactor) || 0) / 100,
+      ...hardFields,
       captainSignature: btoa(`${captainName}:${captainPin}:${Date.now()}`),
       engineerSignature: btoa(`${currentUser?.name ?? 'Engineer'}:${engineerPin}:${Date.now()}`),
       captainName, engineerName: currentUser?.name ?? 'Engineer',
@@ -65,7 +71,7 @@ export const LogFlightDrawer: React.FC<{ aircraftId: string; onClose: () => void
       blockHours: bh, cycles: cy,
       payloadKg: parseInt(payloadKg) || 0,
       loadFactor: (parseInt(loadFactor) || 0) / 100,
-      loggedBy: currentUser?.name,
+      ...hardFields,
     });
     setStep('done');
     setTimeout(onClose, 900);
@@ -121,6 +127,18 @@ export const LogFlightDrawer: React.FC<{ aircraftId: string; onClose: () => void
               <Field label="Payload (kg)" info="log.payload"><input className="input num" type="number" value={payloadKg} onChange={e => setPayloadKg(e.target.value)} /></Field>
               <Field label="Load Factor (%)" info="log.load"><input className="input num" type="number" value={loadFactor} onChange={e => setLoadFactor(e.target.value)} /></Field>
             </div>
+
+            {haul && (
+              <div className="row gap-8" style={{ marginBottom: 14, fontSize: 12 }}>
+                <span className="badge" style={{ color: haul === 'short' ? 'var(--amber)' : 'var(--blue)', border: `1px solid ${haul === 'short' ? 'var(--amber)' : 'var(--blue)'}`, background: 'transparent' }}>{haul === 'short' ? 'Short haul' : 'Long haul'}</span>
+                <span className="muted">{(bh / Math.max(1, cy)).toFixed(1)} h a sector<InfoTip k="log.haul" size={12} /></span>
+              </div>
+            )}
+            <label className="row gap-8" style={{ cursor: 'pointer', fontSize: 13, marginBottom: hardLanding ? 8 : 14 }}>
+              <input type="checkbox" checked={hardLanding} onChange={e => setHardLanding(e.target.checked)} style={{ accentColor: 'var(--amber)', width: 16, height: 16 }} />
+              The pilot reported a hard landing<InfoTip k="log.hard" size={12} />
+            </label>
+            {hardLanding && <Field label="What happened (optional)" info="log.hardnote"><input className="input" placeholder="e.g. firm touchdown in crosswind, 1.9 g reported" value={hardNote} onChange={e => setHardNote(e.target.value)} /></Field>}
 
             {/* Live rollup preview */}
             <div className="panel panel-pad" style={{ background: 'var(--bg-deep)', marginTop: 6, marginBottom: 18 }}>

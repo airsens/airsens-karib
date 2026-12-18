@@ -50,6 +50,24 @@ export const logFlightInfo: Record<string, InfoEntry> = {
     see: 'A percentage between 0 and 100.',
     how: 'You type it as a percentage. AirSENS saves it as a fraction (80 becomes 0.80) with the flight.',
   },
+  'log.haul': {
+    title: 'Short or long haul',
+    what: 'Whether this flight counts as a short hop or a long flight.',
+    see: 'A label and the hours per sector.',
+    how: 'Block hours divided by landings. At or under the short haul limit (3 hours to start with) is short haul.',
+  },
+  'log.hard': {
+    title: 'Hard landing',
+    what: 'Tick this if the pilot reported a hard landing on this flight.',
+    see: 'A tick box.',
+    how: 'It is saved with the flight and counted in the aircraft hard landing total on the Structural page.',
+  },
+  'log.hardnote': {
+    title: 'What happened',
+    what: 'A short note about the hard landing.',
+    see: 'A free text line.',
+    how: 'Optional. Saved with the flight.',
+  },
   'log.rollup': {
     title: 'After this entry',
     what: 'A preview. It shows what the hours and cycles will become once this flight is saved, before you commit to it.',

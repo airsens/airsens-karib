@@ -1,13 +1,14 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { GitBranch, ShieldCheck, History, Upload, Plus, AlertTriangle, X, Check, Zap, ClipboardCheck } from 'lucide-react';
+import { GitBranch, ShieldCheck, History, Upload, Plus, AlertTriangle, X, Check, Zap, ClipboardCheck, Plane, Droplets, Layers } from 'lucide-react';
 import { Drawer, Field, ErrorLine } from '../components/Drawer';
 import { PageHeader, PanelHead, StatusBadge, Bar, KpiCard, Th } from '../components/ui';
 import { InfoTip } from '../components/InfoTip';
 import { useStore } from '../context/store';
 import { useToast } from '../components/Toast';
-import { computeSFI, demoRepairs } from '../lib/structural';
+import { structuralSnapshot, defaultProfile, ENV_LABELS, ENV_HELP } from '../lib/structProfile';
 import type { StructuralRepair, LoadPath, DTICategory, RepairType } from '../lib/structural';
+import type { EnvCategory, CorrosionMember, CorrosionFinding } from '../data/types';
 
 /* ---------------- CONFIGURATION MANAGEMENT ---------------- */
 export const ConfigurationModule: React.FC = () => {
@@ -63,34 +64,67 @@ const REPAIR_TYPES: RepairType[] = ['Doubler', 'Crack stop', 'Bushing replace', 
 const ATA_ZONES = ['51 - Standard Practices', '52 - Doors', '53 - Fuselage', '54 - Nacelles/Pylons', '55 - Stabilizers', '56 - Windows', '57 - Wings'];
 const WFD_COLORS = { none: 'var(--green)', emerging: 'var(--cyan)', elevated: 'var(--amber)', critical: 'var(--red)' };
 
+const ENV_KEYS: EnvCategory[] = ['coastal', 'desert', 'humid', 'mixed'];
+const CORROSION_MEMBERS: CorrosionMember[] = ['Wing skin', 'Fuselage skin', 'Stringer', 'Former / frame', 'Spar', 'Rib', 'Floor beam', 'Pressure bulkhead', 'Landing gear bay', 'Door surround', 'Other'];
+const CORROSION_LEVELS: Record<1 | 2 | 3, string> = { 1: 'Level 1: light, within limits', 2: 'Level 2: beyond limits, needs rework', 3: 'Level 3: urgent safety concern' };
+
 export const StructuralModule: React.FC = () => {
-  const { aircraft } = useStore();
+  const { aircraft, flightLogs, structRepairs, corrosion, structProfiles, structSettings, can,
+    addStructRepair, removeStructRepair, updateCorrosion, setStructProfile, setStructSettings } = useStore();
   const toast = useToast();
+  const [view, setView] = useState<'aircraft' | 'fleet'>('aircraft');
   const [acId, setAcId] = useState(() => aircraft[0]?.id ?? '');
   const ac = aircraft.find(a => a.id === acId) ?? aircraft[0];
+  const canWrite = can('structural', 'write');
+  const canEdit = can('structural', 'edit');
 
-  const [repairs, setRepairs] = useState<StructuralRepair[]>(demoRepairs);
-  const [envSeverity, setEnvSeverity] = useState(2);
-  const [hardLandings, setHardLandings] = useState(3);
   const [showAddRepair, setShowAddRepair] = useState(false);
-  const [activeTab, setActiveTab] = useState<'overview' | 'repairs' | 'intervals' | 'drivers'>('overview');
+  const [showCorrosion, setShowCorrosion] = useState(false);
+  const [showAssume, setShowAssume] = useState(false);
+  const [activeTab, setActiveTab] = useState<'overview' | 'repairs' | 'corrosion' | 'intervals' | 'drivers'>('overview');
 
-  const sfi = useMemo(() => computeSFI({
-    totalCycles: ac?.totalCycles ?? 15000,
-    totalFlightHours: ac?.totalHours ?? 22000,
-    repairs,
-    envSeverity,
-    hardLandingCount: hardLandings,
-    pressureCycles: ac?.totalCycles ?? 15000,
-  }), [ac, repairs, envSeverity, hardLandings]);
+  const profile = structProfiles[ac?.id ?? ''] ?? defaultProfile();
+  const repairs = useMemo(() => structRepairs.filter(r => r.aircraftId === ac?.id), [structRepairs, ac]);
+  const acCorrosion = useMemo(() => corrosion.filter(c => c.aircraftId === ac?.id), [corrosion, ac]);
+  const snap = useMemo(
+    () => ac ? structuralSnapshot(ac, repairs, profile, structSettings, flightLogs.filter(f => f.aircraftId === ac.id)) : null,
+    [ac, repairs, profile, structSettings, flightLogs],
+  );
 
-  const ENV_LABELS = ['', 'Benign (temperate, inland)', 'Moderate (temperate coastal)', 'Significant (tropical / dusty)', 'Harsh (coastal salt / desert)', 'Severe (arctic / industrial)'];
+  if (!ac || !snap) {
+    return <div><PageHeader eyebrow="Engineering · Structures" title="Structural Fatigue Index (DTE/DTI)" info="sfi.page" /><div className="muted">No aircraft yet.</div></div>;
+  }
+  const { sfi, fp, hardLandings, envSeverity } = snap;
+  const openCorrosion = acCorrosion.filter(c => c.status === 'open');
+
+  const toggles = (
+    <div className="row gap-8" style={{ marginBottom: 14 }}>
+      <button className={`btn sm ${view === 'aircraft' ? 'primary' : 'ghost'}`} onClick={() => setView('aircraft')}><Plane size={14} /> One aircraft</button>
+      <button className={`btn sm ${view === 'fleet' ? 'primary' : 'ghost'}`} onClick={() => setView('fleet')}><Layers size={14} /> Whole fleet</button>
+      <InfoTip k="sfi.views" size={13} />
+    </div>
+  );
+
+  if (view === 'fleet') {
+    return (
+      <div>
+        <PageHeader eyebrow="Engineering · Structures" title="Structural Fatigue Index (DTE/DTI)"
+          sub="Each aircraft is scored on its own, and the fleet view puts them side by side." info="sfi.page" />
+        {toggles}
+        <FleetStructural onPick={id => { setAcId(id); setView('aircraft'); }} />
+      </div>
+    );
+  }
 
   return (
     <div>
       <PageHeader eyebrow="Engineering · Structures" title="Structural Fatigue Index (DTE/DTI)"
-        sub="Live structural fatigue assessment — load path classification, WFD monitoring and inspection interval derivation." info="sfi.page"
-        actions={<button className="btn primary" onClick={() => setShowAddRepair(true)}><Plus size={15} /> Log Repair</button>} />
+        sub="Live structural fatigue assessment: load path classification, WFD monitoring and inspection interval derivation." info="sfi.page"
+        actions={<>
+          <button className="btn ghost" disabled={!canWrite} title={canWrite ? '' : 'You lack write access to Structural'} onClick={() => setShowCorrosion(true)}><Droplets size={15} /> Record Corrosion</button>
+          <button className="btn primary" disabled={!canWrite} title={canWrite ? '' : 'You lack write access to Structural'} onClick={() => setShowAddRepair(true)}><Plus size={15} /> Log Repair</button>
+        </>} />
+      {toggles}
 
       {/* Aircraft + environment controls */}
       <div className="panel panel-pad fade-up" style={{ marginBottom: 16 }}>
@@ -101,25 +135,30 @@ export const StructuralModule: React.FC = () => {
               {aircraft.map(a => <option key={a.id} value={a.id}>{a.registration} — {a.model} {a.variant}</option>)}
             </select>
             <div className="muted" style={{ fontSize: 11.5, marginTop: 8 }}>
-              {(ac?.totalCycles ?? 0).toLocaleString()} cycles · {(ac?.totalHours ?? 0).toLocaleString()} FH · MFG {ac?.yearOfMfg}
+              {ac.totalCycles.toLocaleString()} cycles · {ac.totalHours.toLocaleString()} FH · MFG {ac.yearOfMfg}
             </div>
           </div>
           <div>
-            <div className="row between" style={{ marginBottom: 8 }}>
-              <span className="eyebrow" style={{ display: 'flex', alignItems: 'center' }}>Environment Severity<InfoTip k="sfi.env" size={12} /></span>
-              <span className="num tcyan" style={{ fontSize: 13, fontWeight: 600 }}>{envSeverity}/5</span>
+            <div className="eyebrow" style={{ marginBottom: 8, display: 'flex', alignItems: 'center' }}>Operating Environment<InfoTip k="sfi.env" size={12} /></div>
+            <select className="select" value={profile.environment} disabled={!canEdit} onChange={e => setStructProfile(ac.id, { environment: e.target.value as EnvCategory })}>
+              {ENV_KEYS.map(k => <option key={k} value={k}>{ENV_LABELS[k]}</option>)}
+            </select>
+            <div className="muted" style={{ fontSize: 11.5, marginTop: 8 }}>
+              {ENV_HELP[profile.environment]}. Scores <span className="num tcyan">{envSeverity}/5</span> in the index.
             </div>
-            <input type="range" min={1} max={5} value={envSeverity} onChange={e => setEnvSeverity(+e.target.value)} style={{ width: '100%', accentColor: 'var(--cyan)' }} />
-            <div className="muted" style={{ fontSize: 11.5, marginTop: 4 }}>{ENV_LABELS[envSeverity]}</div>
           </div>
         </div>
         <div className="grid-3col" style={{ gap: 16, marginTop: 16 }}>
-          <div>
-            <div className="row between" style={{ marginBottom: 8 }}>
-              <span className="eyebrow" style={{ display: 'flex', alignItems: 'center' }}>Hard Landing Events<InfoTip k="sfi.hard" size={12} /></span>
-              <span className="num tamber" style={{ fontSize: 13, fontWeight: 600 }}>{hardLandings}</span>
+          <div className="panel panel-pad" style={{ padding: 12, borderLeft: '3px solid var(--amber)' }}>
+            <div className="eyebrow" style={{ fontSize: 9, marginBottom: 4, display: 'flex', alignItems: 'center' }}>Hard Landings<InfoTip k="sfi.hard" size={11} /></div>
+            <div className="num tamber" style={{ fontSize: 22, fontWeight: 800 }}>{hardLandings}</div>
+            <div className="row gap-8" style={{ fontSize: 10.5, marginTop: 4, alignItems: 'center' }}>
+              <span className="muted">{fp.hardLandings} logged in flights + </span>
+              <input aria-label="Hard landings before AirSENS" className="input num" type="number" min={0} max={999} disabled={!canEdit}
+                value={profile.priorHardLandings} onChange={e => setStructProfile(ac.id, { priorHardLandings: parseInt(e.target.value, 10) || 0 })}
+                style={{ width: 62, padding: '3px 6px', fontSize: 11 }} />
+              <span className="muted">earlier</span>
             </div>
-            <input type="range" min={0} max={20} value={hardLandings} onChange={e => setHardLandings(+e.target.value)} style={{ width: '100%', accentColor: 'var(--amber)' }} />
           </div>
           <div className="panel panel-pad" style={{ padding: 12, borderLeft: `3px solid ${sfi.bandColor}` }}>
             <div className="eyebrow" style={{ fontSize: 9, marginBottom: 4, display: 'flex', alignItems: 'center' }}>Structural AF Modifier<InfoTip k="sfi.mod" size={11} /></div>
@@ -131,6 +170,43 @@ export const StructuralModule: React.FC = () => {
             <div className="num" style={{ fontSize: 18, fontWeight: 700, color: WFD_COLORS[sfi.wfdRisk], textTransform: 'capitalize' }}>{sfi.wfdRisk}</div>
             <div className="muted" style={{ fontSize: 10.5 }}>Widespread Fatigue Damage</div>
           </div>
+        </div>
+      </div>
+
+      {/* Flight profile */}
+      <div className="panel fade-up" style={{ marginBottom: 16 }}>
+        <PanelHead title="Flight Profile" info="sfi.profile" icon={<Plane size={15} className="tcyan" />}
+          right={<button className="btn ghost sm" onClick={() => setShowAssume(v => !v)}>Assumptions</button>} />
+        <div style={{ padding: 18 }}>
+          {fp.hasData ? (
+            <>
+              <div style={{ display: 'flex', height: 14, borderRadius: 100, overflow: 'hidden', background: 'var(--bg-deep)' }} role="img" aria-label={`${fp.shortPct}% short haul, ${fp.longPct}% long haul`}>
+                <div style={{ width: `${fp.shortPct}%`, background: 'var(--amber)' }} />
+                <div style={{ width: `${fp.longPct}%`, background: 'var(--blue)' }} />
+              </div>
+              <div className="grid-3col" style={{ gap: 16, marginTop: 14 }}>
+                <div><div className="eyebrow" style={{ fontSize: 9 }}>Short haul (up to {structSettings.shortHaulMaxHours} h a sector)</div><div className="num tamber" style={{ fontSize: 20, fontWeight: 700 }}>{fp.shortPct}%</div><div className="muted" style={{ fontSize: 11 }}>{fp.shortSectors} landings · {fp.shortHours} h</div></div>
+                <div><div className="eyebrow" style={{ fontSize: 9 }}>Long haul (over {structSettings.shortHaulMaxHours} h a sector)</div><div className="num tblue" style={{ fontSize: 20, fontWeight: 700 }}>{fp.longPct}%</div><div className="muted" style={{ fontSize: 11 }}>{fp.longSectors} landings · {fp.longHours} h</div></div>
+                <div><div className="eyebrow" style={{ fontSize: 9 }}>Average sector</div><div className="num hi" style={{ fontSize: 20, fontWeight: 700 }}>{fp.avgSectorHours} h</div><div className="muted" style={{ fontSize: 11 }}>{fp.entries} flights logged</div></div>
+              </div>
+            </>
+          ) : <div className="muted" style={{ fontSize: 13 }}>No flights logged for this aircraft yet. The profile fills in as pilots log flights.</div>}
+          {showAssume && (
+            <div className="panel panel-pad" style={{ marginTop: 16, background: 'var(--bg-deep)' }}>
+              <div className="eyebrow" style={{ marginBottom: 10, display: 'flex', alignItems: 'center' }}>Assumptions (whole fleet)<InfoTip k="sfi.assume" size={12} /></div>
+              <div className="grid-3col" style={{ gap: 12 }}>
+                <label style={{ fontSize: 12 }}>Short haul up to (hours)
+                  <input className="input num" type="number" step="0.5" min={0.5} max={12} disabled={!canEdit} value={structSettings.shortHaulMaxHours} onChange={e => setStructSettings({ shortHaulMaxHours: parseFloat(e.target.value) })} />
+                </label>
+                {ENV_KEYS.map(k => (
+                  <label key={k} style={{ fontSize: 12 }}>{ENV_LABELS[k]} scores (1 to 5)
+                    <input className="input num" type="number" min={1} max={5} disabled={!canEdit} value={structSettings.envSeverity[k]} onChange={e => setStructSettings({ envSeverity: { [k]: parseInt(e.target.value, 10) } })} />
+                  </label>
+                ))}
+              </div>
+              <div className="muted" style={{ fontSize: 11.5, marginTop: 10, lineHeight: 1.6 }}>These are proposed starting values. Promise Benebo to confirm them.{canEdit ? '' : ' You lack edit access, so they are read-only.'}</div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -191,8 +267,8 @@ export const StructuralModule: React.FC = () => {
 
       {/* Tab bar */}
       <div className="row gap-8" style={{ marginBottom: 14 }}>
-        {(['overview', 'repairs', 'intervals', 'drivers'] as const).map(t => (
-          <button key={t} className={`btn sm ${activeTab === t ? 'primary' : 'ghost'}`} onClick={() => setActiveTab(t)} style={{ textTransform: 'capitalize' }}>{t === 'intervals' ? 'Inspection Intervals' : t === 'drivers' ? 'Fatigue Drivers' : t.charAt(0).toUpperCase() + t.slice(1)}</button>
+        {(['overview', 'repairs', 'corrosion', 'intervals', 'drivers'] as const).map(t => (
+          <button key={t} className={`btn sm ${activeTab === t ? 'primary' : 'ghost'}`} onClick={() => setActiveTab(t)} style={{ textTransform: 'capitalize' }}>{t === 'intervals' ? 'Inspection Intervals' : t === 'drivers' ? 'Fatigue Drivers' : t === 'corrosion' ? `Corrosion (${openCorrosion.length} open)` : t.charAt(0).toUpperCase() + t.slice(1)}</button>
         ))}
         <InfoTip k="sfi.tabs" size={13} />
       </div>
@@ -227,6 +303,7 @@ export const StructuralModule: React.FC = () => {
               {[
                 { label: 'Total Repairs Logged', val: repairs.length },
                 { label: 'Corrosion-related Repairs', val: repairs.filter(r => r.corrosionInvolved).length },
+                { label: 'Open Corrosion Findings', val: openCorrosion.length },
                 { label: 'Hard Landing Related', val: repairs.filter(r => r.hardLandingRelated).length },
                 { label: 'Category A Repairs', val: repairs.filter(r => r.dtiCategory === 'A').length },
                 { label: 'Structural AF Modifier', val: `${sfi.structuralAFModifier.toFixed(2)}×` },
@@ -245,7 +322,7 @@ export const StructuralModule: React.FC = () => {
       {activeTab === 'repairs' && (
         <div className="panel fade-up">
           <PanelHead title={`Logged Repairs (${repairs.length})`} info="sfi.repairs" icon={<AlertTriangle size={15} className="tamber" />}
-            right={<button className="btn ghost sm" onClick={() => setShowAddRepair(true)}><Plus size={14} /> Add</button>} />
+            right={<button className="btn ghost sm" disabled={!canWrite} onClick={() => setShowAddRepair(true)}><Plus size={14} /> Add</button>} />
           <table className="tbl">
             <thead><tr><Th info="sfi.col.id">ID</Th><Th info="sfi.col.loc">Location</Th><Th info="sfi.col.ata">ATA</Th><Th info="sfi.col.type">Type</Th><Th info="sfi.col.lp">Load Path</Th><Th info="sfi.col.dti">DTI Cat</Th><Th info="sfi.col.corr">Corrosion</Th><Th info="sfi.col.hard">Hard Ldg</Th><Th info="sfi.col.date">Date</Th><th></th></tr></thead>
             <tbody>
@@ -260,11 +337,49 @@ export const StructuralModule: React.FC = () => {
                   <td>{r.corrosionInvolved ? <span className="tamber" style={{ fontSize: 12 }}>Yes</span> : <span className="muted" style={{ fontSize: 12 }}>—</span>}</td>
                   <td>{r.hardLandingRelated ? <span className="tred" style={{ fontSize: 12 }}>Yes</span> : <span className="muted" style={{ fontSize: 12 }}>—</span>}</td>
                   <td className="num muted" style={{ fontSize: 11.5 }}>{r.dateLogged}</td>
-                  <td><button className="btn ghost sm" style={{ padding: 6, color: 'var(--red)' }} onClick={() => setRepairs(prev => prev.filter(x => x.id !== r.id))}><X size={13} /></button></td>
+                  <td>{canEdit && <button className="btn ghost sm" aria-label={`Remove ${r.id}`} style={{ padding: 6, color: 'var(--red)' }} onClick={() => removeStructRepair(r.id)}><X size={13} /></button>}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {/* Corrosion tab */}
+      {activeTab === 'corrosion' && (
+        <div className="panel fade-up">
+          <PanelHead title={`Corrosion Findings (${acCorrosion.length})`} info="sfi.corr" icon={<Droplets size={15} className="tamber" />}
+            right={<button className="btn ghost sm" disabled={!canWrite} onClick={() => setShowCorrosion(true)}><Plus size={14} /> Record</button>} />
+          <div className="grid-3col" style={{ gap: 12, padding: '14px 18px 4px' }}>
+            {(['primary', 'secondary', 'tertiary'] as LoadPath[]).map(lp => (
+              <div key={lp} style={{ borderLeft: `3px solid ${LOAD_PATH_COLORS[lp]}`, paddingLeft: 10 }}>
+                <div className="eyebrow" style={{ fontSize: 9 }}>Open on {lp} structure</div>
+                <div className="num" style={{ fontSize: 22, fontWeight: 800, color: LOAD_PATH_COLORS[lp] }}>{openCorrosion.filter(c => c.loadPath === lp).length}</div>
+              </div>
+            ))}
+          </div>
+          {acCorrosion.length === 0
+            ? <div className="muted" style={{ padding: 18, fontSize: 13 }}>No corrosion recorded for {ac.registration}. Use Record Corrosion to add where it was found.</div>
+            : (
+              <table className="tbl">
+                <thead><tr><Th info="sfi.ccol.member">Member</Th><Th info="sfi.ccol.lp">Load Path</Th><Th info="sfi.ccol.loc">Location</Th><Th info="sfi.ccol.level">Level</Th><Th>Found</Th><Th info="sfi.ccol.status">Status</Th></tr></thead>
+                <tbody>
+                  {acCorrosion.map(c => (
+                    <tr key={c.id}>
+                      <td><span className="num hi">{c.id}</span> <span className="muted">{c.member}</span></td>
+                      <td><span className="badge" style={{ color: LOAD_PATH_COLORS[c.loadPath], border: `1px solid ${LOAD_PATH_COLORS[c.loadPath]}`, background: 'transparent', fontSize: 9, textTransform: 'capitalize' }}>{c.loadPath}</span></td>
+                      <td>{c.location}<span className="muted num" style={{ fontSize: 11 }}> · ATA {c.ata}</span>{c.notes && <div className="muted" style={{ fontSize: 11.5 }}>{c.notes}</div>}</td>
+                      <td className="num" style={{ color: c.level === 3 ? 'var(--red)' : c.level === 2 ? 'var(--amber)' : 'var(--green)', fontWeight: 700 }}>L{c.level}</td>
+                      <td className="num muted" style={{ fontSize: 11.5 }}>{c.dateFound}</td>
+                      <td>
+                        <span className={`badge ${c.status === 'open' ? 'warn' : 'ok'}`} style={{ textTransform: 'capitalize' }}>{c.status}</span>
+                        {canEdit && <button className="btn ghost sm" style={{ marginLeft: 8, fontSize: 11 }} onClick={() => updateCorrosion(c.id, { status: c.status === 'open' ? 'treated' : 'open' })}>{c.status === 'open' ? 'Mark treated' : 'Reopen'}</button>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
         </div>
       )}
 
@@ -320,7 +435,8 @@ export const StructuralModule: React.FC = () => {
         </div>
       )}
 
-      {showAddRepair && <AddRepairDrawer onClose={() => setShowAddRepair(false)} onSave={r => { setRepairs(p => [...p, r]); setShowAddRepair(false); toast.push('Repair logged. Fatigue index updated.', 'success'); }} />}
+      {showAddRepair && <AddRepairDrawer onClose={() => setShowAddRepair(false)} onSave={r => { const { id: _drop, ...rest } = r; addStructRepair(ac.id, { ...rest, cyclesAtRepair: ac.totalCycles }); setShowAddRepair(false); toast.push(`Repair logged on ${ac.registration}. Fatigue index updated.`, 'success'); }} />}
+      {showCorrosion && <RecordCorrosionDrawer aircraftId={ac.id} onClose={() => setShowCorrosion(false)} />}
     </div>
   );
 };
@@ -399,6 +515,112 @@ const AddRepairDrawer: React.FC<{ onClose: () => void; onSave: (r: StructuralRep
 const F: React.FC<{ label: string; children: React.ReactNode; info?: string }> = ({ label, children, info }) => (
   <div style={{ marginBottom: 14 }}><div className="eyebrow" style={{ marginBottom: 8, display: 'flex', alignItems: 'center' }}>{label}{info && <InfoTip k={info} size={12} />}</div>{children}</div>
 );
+
+/* ---- Fleet view: every aircraft scored on its own, side by side ---- */
+const FleetStructural: React.FC<{ onPick: (id: string) => void }> = ({ onPick }) => {
+  const { aircraft, flightLogs, structRepairs, corrosion, structProfiles, structSettings } = useStore();
+  const rows = useMemo(() => aircraft.map(a => {
+    const profile = structProfiles[a.id] ?? defaultProfile();
+    const snap = structuralSnapshot(a, structRepairs.filter(r => r.aircraftId === a.id), profile, structSettings, flightLogs.filter(f => f.aircraftId === a.id));
+    const open = corrosion.filter(c => c.aircraftId === a.id && c.status === 'open').length;
+    return { a, profile, snap, open, primary: snap.sfi.primaryRepairs };
+  }), [aircraft, flightLogs, structRepairs, corrosion, structProfiles, structSettings]);
+  const n = rows.length || 1;
+  const avg = Math.round(rows.reduce((t, r) => t + r.snap.sfi.fatigueIndex, 0) / n);
+  const worst = rows.reduce((w, r) => (r.snap.sfi.fatigueIndex > (w?.snap.sfi.fatigueIndex ?? -1) ? r : w), rows[0]);
+  const hard = rows.reduce((t, r) => t + r.snap.hardLandings, 0);
+  const open = rows.reduce((t, r) => t + r.open, 0);
+  const watch = rows.filter(r => r.snap.sfi.band !== 'safe').length;
+  const cards = [
+    { label: 'Fleet average index', value: avg, sub: `${rows.length} aircraft scored`, info: 'sfi.fleet.avg' },
+    { label: 'Highest index', value: worst ? worst.snap.sfi.fatigueIndex : 0, sub: worst?.a.registration ?? '-', info: 'sfi.fleet.worst' },
+    { label: 'Aircraft above Safe', value: watch, sub: 'Elevated, High or Critical', info: 'sfi.fleet.watch' },
+    { label: 'Hard landings', value: hard, sub: 'Logged plus earlier', info: 'sfi.hard' },
+    { label: 'Open corrosion', value: open, sub: 'Across the fleet', info: 'sfi.corr' },
+  ];
+  return (
+    <>
+      <div className="grid-chart fade-up" style={{ gap: 12, marginBottom: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))' }}>
+        {cards.map(c => (
+          <div key={c.label} className="panel panel-pad" style={{ padding: 14 }}>
+            <div className="eyebrow" style={{ fontSize: 9, display: 'flex', alignItems: 'center' }}>{c.label}<InfoTip k={c.info} size={11} /></div>
+            <div className="num hi" style={{ fontSize: 26, fontWeight: 800, marginTop: 2 }}>{c.value}</div>
+            <div className="muted" style={{ fontSize: 11 }}>{c.sub}</div>
+          </div>
+        ))}
+      </div>
+      <div className="panel fade-up">
+        <PanelHead title="Fleet Structural Status" info="sfi.fleet" icon={<Layers size={15} className="tcyan" />} />
+        <table className="tbl">
+          <thead><tr><Th>Aircraft</Th><Th info="sfi.env">Environment</Th><Th>Cycles</Th><Th info="sfi.profile">Short haul</Th><Th info="sfi.hard">Hard ldgs</Th><Th info="sfi.lp.primary">Primary repairs</Th><Th info="sfi.corr">Open corrosion</Th><Th info="sfi.index">Index</Th></tr></thead>
+          <tbody>
+            {rows.map(r => (
+              <tr key={r.a.id} tabIndex={0} style={{ cursor: 'pointer' }} onClick={() => onPick(r.a.id)} onKeyDown={e => { if (e.key === 'Enter') onPick(r.a.id); }}>
+                <td><span className="num hi">{r.a.registration}</span> <span className="muted" style={{ fontSize: 11.5 }}>{r.a.model}</span></td>
+                <td className="muted">{ENV_LABELS[r.profile.environment]}</td>
+                <td className="num">{r.a.totalCycles.toLocaleString()}</td>
+                <td className="num">{r.snap.fp.hasData ? `${r.snap.fp.shortPct}%` : '-'}</td>
+                <td className="num">{r.snap.hardLandings}</td>
+                <td className="num" style={{ color: r.primary >= 6 ? 'var(--red)' : undefined }}>{r.primary}</td>
+                <td className="num">{r.open}</td>
+                <td><span className="num" style={{ fontWeight: 800, color: r.snap.sfi.bandColor }}>{r.snap.sfi.fatigueIndex}</span> <span className="badge" style={{ color: r.snap.sfi.bandColor, border: `1px solid ${r.snap.sfi.bandColor}`, background: 'transparent', fontSize: 9, textTransform: 'capitalize' }}>{r.snap.sfi.band}</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+};
+
+/* ---- Record Corrosion Drawer ---- */
+const RecordCorrosionDrawer: React.FC<{ aircraftId: string; onClose: () => void }> = ({ aircraftId, onClose }) => {
+  const { aircraft, addCorrosion } = useStore();
+  const toast = useToast();
+  const [acId, setAcId] = useState(aircraftId);
+  const [member, setMember] = useState<CorrosionMember>('Fuselage skin');
+  const [loadPath, setLoadPath] = useState<CorrosionFinding['loadPath']>('primary');
+  const [location, setLocation] = useState('');
+  const [ata, setAta] = useState('53');
+  const [level, setLevel] = useState<1 | 2 | 3>(1);
+  const [dateFound, setDateFound] = useState(() => new Date().toISOString().slice(0, 10));
+  const [notes, setNotes] = useState('');
+  const [err, setErr] = useState('');
+  const save = () => {
+    if (!location.trim()) return setErr('Say where on the aircraft it was found.');
+    if (!dateFound) return setErr('Choose the date it was found.');
+    if (dateFound > new Date().toISOString().slice(0, 10)) return setErr('The date found cannot be in the future.');
+    addCorrosion({ aircraftId: acId, member, loadPath, location, ata, level, dateFound, status: 'open', notes });
+    toast.push('Corrosion recorded.', 'success');
+    onClose();
+  };
+  return (
+    <Drawer title="Record Corrosion" subtitle="Where it was found and on what structure" icon={<Droplets size={20} className="tamber" />} info="sfi.corr.form" onClose={onClose}>
+      <Field label="Aircraft" info="form.corr.aircraft">
+        <select className="select" value={acId} onChange={e => setAcId(e.target.value)}>
+          {aircraft.map(a => <option key={a.id} value={a.id}>{a.registration} — {a.model} {a.variant}</option>)}
+        </select>
+      </Field>
+      <div className="grid-2col" style={{ gap: 12 }}>
+        <Field label="Structural member" info="form.corr.member"><select className="select" value={member} onChange={e => setMember(e.target.value as CorrosionMember)}>{CORROSION_MEMBERS.map(m => <option key={m}>{m}</option>)}</select></Field>
+        <Field label="Load path" info="form.corr.lp"><select className="select" value={loadPath} onChange={e => setLoadPath(e.target.value as CorrosionFinding['loadPath'])}><option value="primary">Primary</option><option value="secondary">Secondary</option><option value="tertiary">Tertiary</option></select></Field>
+      </div>
+      <Field label="Location" info="form.corr.loc"><input className="input" placeholder="e.g. LH wing lower skin, STA 240" value={location} onChange={e => setLocation(e.target.value)} /></Field>
+      <div className="grid-2col" style={{ gap: 12 }}>
+        <Field label="ATA zone" info="form.corr.ata"><select className="select" value={ata} onChange={e => setAta(e.target.value)}>{ATA_ZONES.map(z => <option key={z} value={z.split(' - ')[0]}>{z}</option>)}</select></Field>
+        <Field label="Date found" info="form.corr.date"><input className="input" type="date" value={dateFound} onChange={e => setDateFound(e.target.value)} /></Field>
+      </div>
+      <Field label="Severity" info="form.corr.level">
+        <select className="select" value={level} onChange={e => setLevel(parseInt(e.target.value, 10) as 1 | 2 | 3)}>
+          {([1, 2, 3] as const).map(l => <option key={l} value={l}>{CORROSION_LEVELS[l]}</option>)}
+        </select>
+      </Field>
+      <Field label="Notes (optional)" info="form.corr.notes"><input className="input" placeholder="e.g. found during C-check, blended out" value={notes} onChange={e => setNotes(e.target.value)} /></Field>
+      <ErrorLine msg={err} />
+      <button className="btn primary" style={{ width: '100%', justifyContent: 'center', padding: 12 }} onClick={save}><Check size={16} /> Record Corrosion</button>
+    </Drawer>
+  );
+};
 
 /* ---------------- AGEING AIRCRAFT ---------------- */
 const ScheduleInspectionDrawer: React.FC<{ onClose: () => void }> = ({ onClose }) => {

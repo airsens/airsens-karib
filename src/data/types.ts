@@ -203,6 +203,8 @@ export interface FlightLog {
   captainName?: string;
   engineerName?: string;
   isLocked?: boolean;           // true after both signatures — immutable
+  hardLanding?: boolean;        // pilot flagged a hard landing on this flight
+  hardLandingNote?: string;
 }
 
 export interface Defect {
@@ -265,4 +267,32 @@ export interface Inspection {
   woId: string;                  // the work order created to track it
   createdBy: string;
   createdDate: string;
+}
+
+// ---------------- Structural profile (Promise's usage-monitoring note) ----------------
+export type EnvCategory = 'coastal' | 'desert' | 'humid' | 'mixed';
+export type CorrosionMember =
+  | 'Wing skin' | 'Fuselage skin' | 'Stringer' | 'Former / frame' | 'Spar' | 'Rib'
+  | 'Floor beam' | 'Pressure bulkhead' | 'Landing gear bay' | 'Door surround' | 'Other';
+
+export interface StructProfile {
+  environment: EnvCategory;        // where the aircraft mostly operates
+  priorHardLandings: number;       // hard landings before AirSENS started logging
+}
+export interface StructSettings {
+  shortHaulMaxHours: number;       // a sector this long or shorter counts as short haul
+  envSeverity: Record<EnvCategory, number>;  // 1-5 score each environment gives the SFI
+}
+export interface CorrosionFinding {
+  id: string;
+  aircraftId: string;
+  member: CorrosionMember;
+  loadPath: 'primary' | 'secondary' | 'tertiary';
+  location: string;                // e.g. "LH wing lower skin STA 240"
+  ata: string;
+  level: 1 | 2 | 3;                // CPCP corrosion level
+  dateFound: string;
+  status: 'open' | 'treated';
+  notes: string;
+  loggedBy: string;
 }
