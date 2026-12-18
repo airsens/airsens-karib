@@ -2,14 +2,15 @@ import React, { useState } from 'react';
 import { X, BookOpen, Plane, ArrowRight, Check, Lock, PenLine } from 'lucide-react';
 import { useStore } from '../context/store';
 import { InfoTip } from '../components/InfoTip';
-import { classifySector } from '../lib/structProfile';
+import { classifySector, normSettings, HAUL_LABELS } from '../lib/structProfile';
 
 const BASES = ['TNCM', 'TJSJ', 'MKJP', 'TBPB', 'TTPP', 'MDPC', 'TFFR', 'TFFF', 'TUPJ', 'TISX'];
 
 type Step = 'flight' | 'captain' | 'engineer' | 'done';
 
 export const LogFlightDrawer: React.FC<{ aircraftId: string; onClose: () => void }> = ({ aircraftId, onClose }) => {
-  const { aircraft, engines, users, currentUser, logFlight, structSettings } = useStore();
+  const { aircraft, engines, users, currentUser, logFlight, structCfg: rawCfg } = useStore();
+  const structCfg = normSettings(rawCfg);
   const ac = aircraft.find(a => a.id === aircraftId)!;
   const engs = engines.filter(e => e.aircraftId === aircraftId);
 
@@ -32,7 +33,7 @@ export const LogFlightDrawer: React.FC<{ aircraftId: string; onClose: () => void
 
   const bh = parseFloat(blockHours) || 0;
   const cy = parseInt(cycles) || 0;
-  const haul = bh > 0 ? classifySector(bh, cy, structSettings.shortHaulMaxHours) : null;
+  const haul = bh > 0 ? classifySector(bh, cy, structCfg.shortHaulMaxHours, structCfg.longHaulMaxHours) : null;
   const hardFields = hardLanding ? { hardLanding: true, hardLandingNote: hardNote.trim() } : {};
 
   const submitFlight = () => {
@@ -130,7 +131,7 @@ export const LogFlightDrawer: React.FC<{ aircraftId: string; onClose: () => void
 
             {haul && (
               <div className="row gap-8" style={{ marginBottom: 14, fontSize: 12 }}>
-                <span className="badge" style={{ color: haul === 'short' ? 'var(--amber)' : 'var(--blue)', border: `1px solid ${haul === 'short' ? 'var(--amber)' : 'var(--blue)'}`, background: 'transparent' }}>{haul === 'short' ? 'Short haul' : 'Long haul'}</span>
+                <span className="badge" style={{ color: haul === 'short' ? 'var(--amber)' : haul === 'long' ? 'var(--blue)' : 'var(--cyan)', border: `1px solid ${haul === 'short' ? 'var(--amber)' : haul === 'long' ? 'var(--blue)' : 'var(--cyan)'}`, background: 'transparent' }}>{HAUL_LABELS[haul]}</span>
                 <span className="muted">{(bh / Math.max(1, cy)).toFixed(1)} h a sector<InfoTip k="log.haul" size={12} /></span>
               </div>
             )}

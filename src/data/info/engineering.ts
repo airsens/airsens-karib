@@ -101,10 +101,10 @@ export const engineeringInfo: Record<string, InfoEntry> = {
   },
   'sfi.env': {
     title: 'Operating Environment',
-    what: 'Where this aircraft mostly flies: coastal, desert, high humidity or mixed. Salt air, damp and dust all speed up corrosion.',
+    what: 'Where this aircraft mostly flies: coastal, desert, high humidity, cold or mixed. Salt air, damp, dust and freezing conditions all wear the structure.',
     see: 'A drop-down for the aircraft, with the score it gives in the index shown underneath.',
     how: 'Each environment has a score from 1 to 5 (set under Assumptions). Each step above 1 adds 3 points to the index. Each repair marked as corrosion adds 0.8 more.',
-    note: 'You pick it for each aircraft. It is not read from the aircraft. The scores are proposed starting values for Promise Benebo to confirm.',
+    note: 'You pick it for each aircraft. It is not read from the aircraft. Promise said high humidity and cold regions score highest, so they start at 5. The exact scores are proposed for her to adjust.',
   },
   'sfi.hard': {
     title: 'Hard Landings',
@@ -127,24 +127,24 @@ export const engineeringInfo: Record<string, InfoEntry> = {
   },
   'sfi.profile': {
     title: 'Flight Profile',
-    what: 'Whether this aircraft mostly flies short hops or long flights. Short hops mean many more take-offs and landings for the same hours, so more stress cycles.',
-    see: 'A bar split into short haul and long haul, with the landings and hours in each.',
-    how: 'A flight log entry counts as short haul when its block hours divided by its landings is at or under the limit (3 hours to start with). It is worked out from the hours the pilots log.',
-    note: 'It is shown for information. It does not change the index score yet.',
+    what: 'Whether this aircraft mostly flies short, long or ultra long flights. Short hops mean many more take-offs and landings for the same hours, so more stress cycles.',
+    see: 'A bar split into short haul, long haul and ultra long haul, with the landings and hours in each.',
+    how: 'Block hours divided by landings. Up to 3 hours is short haul, over 3 up to 6 hours is long haul, and over 6 hours is ultra long haul. Promise Benebo confirmed these limits. It is worked out from the hours the pilots log.',
+    note: 'It is shown for information. It does not change the index score.',
   },
   'sfi.assume': {
     title: 'Assumptions',
     what: 'The numbers AirSENS uses to turn the environment and flight profile into scores.',
     see: 'The short haul limit in hours and a 1 to 5 score for each environment.',
     how: 'Changing them re-scores every aircraft straight away.',
-    note: 'These are proposed starting values. Promise Benebo to confirm them.',
+    note: 'The haul limits are confirmed. Promise said high humidity and cold regions score highest, so they start at 5. The exact scores are proposed for her to adjust.',
   },
   'sfi.corr': {
     title: 'Corrosion',
     what: 'A record of corrosion found on the aircraft: which part, whether it is main or supporting structure, and how bad.',
     see: 'A list of findings with counts of the open ones on primary, secondary and tertiary structure.',
     how: 'Mark a finding as treated once it is dealt with. Open ones show in the counts.',
-    note: 'Corrosion is recorded and shown, but it is not added to the index score yet because no weighting has been agreed.',
+    note: 'Corrosion findings are a record only and do not change the score. Corrosion reaches the score when a repair is logged with the corrosion box ticked.',
   },
   'sfi.corr.form': {
     title: 'Record Corrosion',

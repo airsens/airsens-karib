@@ -270,7 +270,7 @@ export interface Inspection {
 }
 
 // ---------------- Structural profile (Promise's usage-monitoring note) ----------------
-export type EnvCategory = 'coastal' | 'desert' | 'humid' | 'mixed';
+export type EnvCategory = 'coastal' | 'desert' | 'humid' | 'cold' | 'mixed';
 export type CorrosionMember =
   | 'Wing skin' | 'Fuselage skin' | 'Stringer' | 'Former / frame' | 'Spar' | 'Rib'
   | 'Floor beam' | 'Pressure bulkhead' | 'Landing gear bay' | 'Door surround' | 'Other';
@@ -281,6 +281,7 @@ export interface StructProfile {
 }
 export interface StructSettings {
   shortHaulMaxHours: number;       // a sector this long or shorter counts as short haul
+  longHaulMaxHours: number;        // longer than short haul, up to this = long haul; above it = ultra long haul
   envSeverity: Record<EnvCategory, number>;  // 1-5 score each environment gives the SFI
 }
 export interface CorrosionFinding {

@@ -5,7 +5,7 @@
 // ============================================================
 import { demoRepairs } from '../lib/structural';
 import type { StructuralRepair } from '../lib/structural';
-import { defaultProfile, defaultSettings } from '../lib/structProfile';
+import { defaultProfile, defaultSettings, normSettings } from '../lib/structProfile';
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import type {
   Aircraft, Engine, FlightLog, Defect, MELItem, User, WorkOrder,
@@ -36,7 +36,7 @@ interface State {
   structRepairs: (StructuralRepair & { aircraftId: string })[];
   corrosion: CorrosionFinding[];
   structProfiles: Record<string, StructProfile>;
-  structSettings: StructSettings;
+  structCfg: StructSettings;
   users: User[];
   organizations: Organization[];
   audit: AuditEntry[];
@@ -60,7 +60,7 @@ function freshState(): State {
     structRepairs: demoRepairs.map(r => ({ ...r, aircraftId: seedAircraft[0]?.id ?? '' })),
     corrosion: [],
     structProfiles: {},
-    structSettings: defaultSettings(),
+    structCfg: defaultSettings(),
     users: structuredClone(seedUsers),
     organizations: structuredClone(seedOrgs),
     audit: [],
@@ -129,7 +129,7 @@ interface Store extends State {
   addCorrosion: (f: Omit<CorrosionFinding, 'id' | 'loggedBy'>) => string;
   updateCorrosion: (id: string, patch: Partial<Pick<CorrosionFinding, 'status' | 'notes' | 'level'>>) => void;
   setStructProfile: (aircraftId: string, patch: Partial<StructProfile>) => void;
-  setStructSettings: (patch: { shortHaulMaxHours?: number; envSeverity?: Partial<StructSettings['envSeverity']> }) => void;
+  setStructSettings: (patch: { shortHaulMaxHours?: number; longHaulMaxHours?: number; envSeverity?: Partial<StructSettings['envSeverity']> }) => void;
   addDirective: (d: Omit<ADSB, 'id'>) => { ok: boolean; error?: string };
   updateDirective: (id: string, patch: Partial<ADSB>) => void;
   addUser: (u: Omit<User, 'id' | 'createdAt'>) => void;
@@ -534,14 +534,16 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const setStructSettings: Store['setStructSettings'] = (patch) => {
     setState(s => {
-      const cur = s.structSettings;
+      const cur = normSettings(s.structCfg);
       const sev = { ...cur.envSeverity };
       (Object.keys(patch.envSeverity ?? {}) as (keyof typeof sev)[]).forEach(k => {
         const v = Math.round(Number(patch.envSeverity![k]));
         if (!isNaN(v)) sev[k] = Math.max(1, Math.min(5, v));
       });
       const sh = patch.shortHaulMaxHours === undefined ? cur.shortHaulMaxHours : Math.max(0.5, Math.min(12, Number(patch.shortHaulMaxHours) || cur.shortHaulMaxHours));
-      return { ...s, structSettings: { shortHaulMaxHours: sh, envSeverity: sev } };
+      const loRaw = patch.longHaulMaxHours === undefined ? cur.longHaulMaxHours : Math.max(1, Math.min(24, Number(patch.longHaulMaxHours) || cur.longHaulMaxHours));
+      const lo = Math.max(loRaw, sh);
+      return { ...s, structCfg: { shortHaulMaxHours: sh, longHaulMaxHours: lo, envSeverity: sev } };
     });
     audit('Changed structural assumptions', JSON.stringify(patch));
   };

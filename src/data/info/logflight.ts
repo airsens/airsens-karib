@@ -52,9 +52,9 @@ export const logFlightInfo: Record<string, InfoEntry> = {
   },
   'log.haul': {
     title: 'Short or long haul',
-    what: 'Whether this flight counts as a short hop or a long flight.',
+    what: 'Whether this flight counts as short, long or ultra long haul.',
     see: 'A label and the hours per sector.',
-    how: 'Block hours divided by landings. At or under the short haul limit (3 hours to start with) is short haul.',
+    how: 'Block hours divided by landings. Up to 3 hours is short haul, over 3 up to 6 is long haul, over 6 is ultra long haul.',
   },
   'log.hard': {
     title: 'Hard landing',

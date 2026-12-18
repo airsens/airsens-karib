@@ -6,7 +6,8 @@ import { PageHeader, PanelHead, StatusBadge, Bar, KpiCard, Th } from '../compone
 import { InfoTip } from '../components/InfoTip';
 import { useStore } from '../context/store';
 import { useToast } from '../components/Toast';
-import { structuralSnapshot, defaultProfile, ENV_LABELS, ENV_HELP } from '../lib/structProfile';
+import { structuralSnapshot, defaultProfile, normSettings, ENV_LABELS, ENV_HELP, HAUL_LABELS } from '../lib/structProfile';
+import type { HaulClass } from '../lib/structProfile';
 import type { StructuralRepair, LoadPath, DTICategory, RepairType } from '../lib/structural';
 import type { EnvCategory, CorrosionMember, CorrosionFinding } from '../data/types';
 
@@ -64,13 +65,14 @@ const REPAIR_TYPES: RepairType[] = ['Doubler', 'Crack stop', 'Bushing replace', 
 const ATA_ZONES = ['51 - Standard Practices', '52 - Doors', '53 - Fuselage', '54 - Nacelles/Pylons', '55 - Stabilizers', '56 - Windows', '57 - Wings'];
 const WFD_COLORS = { none: 'var(--green)', emerging: 'var(--cyan)', elevated: 'var(--amber)', critical: 'var(--red)' };
 
-const ENV_KEYS: EnvCategory[] = ['coastal', 'desert', 'humid', 'mixed'];
+const ENV_KEYS: EnvCategory[] = ['coastal', 'desert', 'humid', 'cold', 'mixed'];
 const CORROSION_MEMBERS: CorrosionMember[] = ['Wing skin', 'Fuselage skin', 'Stringer', 'Former / frame', 'Spar', 'Rib', 'Floor beam', 'Pressure bulkhead', 'Landing gear bay', 'Door surround', 'Other'];
 const CORROSION_LEVELS: Record<1 | 2 | 3, string> = { 1: 'Level 1: light, within limits', 2: 'Level 2: beyond limits, needs rework', 3: 'Level 3: urgent safety concern' };
 
 export const StructuralModule: React.FC = () => {
-  const { aircraft, flightLogs, structRepairs, corrosion, structProfiles, structSettings, can,
+  const { aircraft, flightLogs, structRepairs, corrosion, structProfiles, structCfg: rawCfg, can,
     addStructRepair, removeStructRepair, updateCorrosion, setStructProfile, setStructSettings } = useStore();
+  const structCfg = normSettings(rawCfg);
   const toast = useToast();
   const [view, setView] = useState<'aircraft' | 'fleet'>('aircraft');
   const [acId, setAcId] = useState(() => aircraft[0]?.id ?? '');
@@ -87,8 +89,8 @@ export const StructuralModule: React.FC = () => {
   const repairs = useMemo(() => structRepairs.filter(r => r.aircraftId === ac?.id), [structRepairs, ac]);
   const acCorrosion = useMemo(() => corrosion.filter(c => c.aircraftId === ac?.id), [corrosion, ac]);
   const snap = useMemo(
-    () => ac ? structuralSnapshot(ac, repairs, profile, structSettings, flightLogs.filter(f => f.aircraftId === ac.id)) : null,
-    [ac, repairs, profile, structSettings, flightLogs],
+    () => ac ? structuralSnapshot(ac, repairs, profile, structCfg, flightLogs.filter(f => f.aircraftId === ac.id)) : null,
+    [ac, repairs, profile, structCfg, flightLogs],
   );
 
   if (!ac || !snap) {
@@ -180,15 +182,17 @@ export const StructuralModule: React.FC = () => {
         <div style={{ padding: 18 }}>
           {fp.hasData ? (
             <>
-              <div style={{ display: 'flex', height: 14, borderRadius: 100, overflow: 'hidden', background: 'var(--bg-deep)' }} role="img" aria-label={`${fp.shortPct}% short haul, ${fp.longPct}% long haul`}>
-                <div style={{ width: `${fp.shortPct}%`, background: 'var(--amber)' }} />
-                <div style={{ width: `${fp.longPct}%`, background: 'var(--blue)' }} />
+              <div style={{ display: 'flex', height: 14, borderRadius: 100, overflow: 'hidden', background: 'var(--bg-deep)' }} role="img" aria-label={`${fp.pctBy.short}% short haul, ${fp.pctBy.long}% long haul, ${fp.pctBy.ultra}% ultra long haul`}>
+                <div style={{ width: `${fp.pctBy.short}%`, background: 'var(--amber)' }} />
+                <div style={{ width: `${fp.pctBy.long}%`, background: 'var(--blue)' }} />
+                <div style={{ width: `${fp.pctBy.ultra}%`, background: 'var(--cyan)' }} />
               </div>
               <div className="grid-3col" style={{ gap: 16, marginTop: 14 }}>
-                <div><div className="eyebrow" style={{ fontSize: 9 }}>Short haul (up to {structSettings.shortHaulMaxHours} h a sector)</div><div className="num tamber" style={{ fontSize: 20, fontWeight: 700 }}>{fp.shortPct}%</div><div className="muted" style={{ fontSize: 11 }}>{fp.shortSectors} landings · {fp.shortHours} h</div></div>
-                <div><div className="eyebrow" style={{ fontSize: 9 }}>Long haul (over {structSettings.shortHaulMaxHours} h a sector)</div><div className="num tblue" style={{ fontSize: 20, fontWeight: 700 }}>{fp.longPct}%</div><div className="muted" style={{ fontSize: 11 }}>{fp.longSectors} landings · {fp.longHours} h</div></div>
-                <div><div className="eyebrow" style={{ fontSize: 9 }}>Average sector</div><div className="num hi" style={{ fontSize: 20, fontWeight: 700 }}>{fp.avgSectorHours} h</div><div className="muted" style={{ fontSize: 11 }}>{fp.entries} flights logged</div></div>
+                {([['short', `up to ${structCfg.shortHaulMaxHours} h a sector`, 'tamber'], ['long', `${structCfg.shortHaulMaxHours} to ${structCfg.longHaulMaxHours} h`, 'tblue'], ['ultra', `over ${structCfg.longHaulMaxHours} h`, 'tcyan']] as [HaulClass, string, string][]).map(([k, rng, col]) => (
+                  <div key={k}><div className="eyebrow" style={{ fontSize: 9 }}>{HAUL_LABELS[k]} ({rng})</div><div className={`num ${col}`} style={{ fontSize: 20, fontWeight: 700 }}>{fp.pctBy[k]}%</div><div className="muted" style={{ fontSize: 11 }}>{fp.sectorsBy[k]} landings · {fp.hoursBy[k]} h</div></div>
+                ))}
               </div>
+              <div className="muted" style={{ fontSize: 11.5, marginTop: 10 }}>Average sector {fp.avgSectorHours} h · {fp.entries} flights logged</div>
             </>
           ) : <div className="muted" style={{ fontSize: 13 }}>No flights logged for this aircraft yet. The profile fills in as pilots log flights.</div>}
           {showAssume && (
@@ -196,15 +200,18 @@ export const StructuralModule: React.FC = () => {
               <div className="eyebrow" style={{ marginBottom: 10, display: 'flex', alignItems: 'center' }}>Assumptions (whole fleet)<InfoTip k="sfi.assume" size={12} /></div>
               <div className="grid-3col" style={{ gap: 12 }}>
                 <label style={{ fontSize: 12 }}>Short haul up to (hours)
-                  <input className="input num" type="number" step="0.5" min={0.5} max={12} disabled={!canEdit} value={structSettings.shortHaulMaxHours} onChange={e => setStructSettings({ shortHaulMaxHours: parseFloat(e.target.value) })} />
+                  <input className="input num" type="number" step="0.5" min={0.5} max={12} disabled={!canEdit} value={structCfg.shortHaulMaxHours} onChange={e => setStructSettings({ shortHaulMaxHours: parseFloat(e.target.value) })} />
+                </label>
+                <label style={{ fontSize: 12 }}>Long haul up to (hours)
+                  <input className="input num" type="number" step="0.5" min={1} max={24} disabled={!canEdit} value={structCfg.longHaulMaxHours} onChange={e => setStructSettings({ longHaulMaxHours: parseFloat(e.target.value) })} />
                 </label>
                 {ENV_KEYS.map(k => (
                   <label key={k} style={{ fontSize: 12 }}>{ENV_LABELS[k]} scores (1 to 5)
-                    <input className="input num" type="number" min={1} max={5} disabled={!canEdit} value={structSettings.envSeverity[k]} onChange={e => setStructSettings({ envSeverity: { [k]: parseInt(e.target.value, 10) } })} />
+                    <input className="input num" type="number" min={1} max={5} disabled={!canEdit} value={structCfg.envSeverity[k]} onChange={e => setStructSettings({ envSeverity: { [k]: parseInt(e.target.value, 10) } })} />
                   </label>
                 ))}
               </div>
-              <div className="muted" style={{ fontSize: 11.5, marginTop: 10, lineHeight: 1.6 }}>These are proposed starting values. Promise Benebo to confirm them.{canEdit ? '' : ' You lack edit access, so they are read-only.'}</div>
+              <div className="muted" style={{ fontSize: 11.5, marginTop: 10, lineHeight: 1.6 }}>Haul limits confirmed by Promise Benebo. The environment scores are proposed, so she can adjust them.{canEdit ? '' : ' You lack edit access, so they are read-only.'}</div>
             </div>
           )}
         </div>
@@ -518,13 +525,14 @@ const F: React.FC<{ label: string; children: React.ReactNode; info?: string }> =
 
 /* ---- Fleet view: every aircraft scored on its own, side by side ---- */
 const FleetStructural: React.FC<{ onPick: (id: string) => void }> = ({ onPick }) => {
-  const { aircraft, flightLogs, structRepairs, corrosion, structProfiles, structSettings } = useStore();
+  const { aircraft, flightLogs, structRepairs, corrosion, structProfiles, structCfg: rawCfg } = useStore();
+  const structCfg = normSettings(rawCfg);
   const rows = useMemo(() => aircraft.map(a => {
     const profile = structProfiles[a.id] ?? defaultProfile();
-    const snap = structuralSnapshot(a, structRepairs.filter(r => r.aircraftId === a.id), profile, structSettings, flightLogs.filter(f => f.aircraftId === a.id));
+    const snap = structuralSnapshot(a, structRepairs.filter(r => r.aircraftId === a.id), profile, structCfg, flightLogs.filter(f => f.aircraftId === a.id));
     const open = corrosion.filter(c => c.aircraftId === a.id && c.status === 'open').length;
     return { a, profile, snap, open, primary: snap.sfi.primaryRepairs };
-  }), [aircraft, flightLogs, structRepairs, corrosion, structProfiles, structSettings]);
+  }), [aircraft, flightLogs, structRepairs, corrosion, structProfiles, structCfg]);
   const n = rows.length || 1;
   const avg = Math.round(rows.reduce((t, r) => t + r.snap.sfi.fatigueIndex, 0) / n);
   const worst = rows.reduce((w, r) => (r.snap.sfi.fatigueIndex > (w?.snap.sfi.fatigueIndex ?? -1) ? r : w), rows[0]);
@@ -552,14 +560,14 @@ const FleetStructural: React.FC<{ onPick: (id: string) => void }> = ({ onPick })
       <div className="panel fade-up">
         <PanelHead title="Fleet Structural Status" info="sfi.fleet" icon={<Layers size={15} className="tcyan" />} />
         <table className="tbl">
-          <thead><tr><Th>Aircraft</Th><Th info="sfi.env">Environment</Th><Th>Cycles</Th><Th info="sfi.profile">Short haul</Th><Th info="sfi.hard">Hard ldgs</Th><Th info="sfi.lp.primary">Primary repairs</Th><Th info="sfi.corr">Open corrosion</Th><Th info="sfi.index">Index</Th></tr></thead>
+          <thead><tr><Th>Aircraft</Th><Th info="sfi.env">Environment</Th><Th>Cycles</Th><Th info="sfi.profile">Short / long / ultra</Th><Th info="sfi.hard">Hard ldgs</Th><Th info="sfi.lp.primary">Primary repairs</Th><Th info="sfi.corr">Open corrosion</Th><Th info="sfi.index">Index</Th></tr></thead>
           <tbody>
             {rows.map(r => (
               <tr key={r.a.id} tabIndex={0} style={{ cursor: 'pointer' }} onClick={() => onPick(r.a.id)} onKeyDown={e => { if (e.key === 'Enter') onPick(r.a.id); }}>
                 <td><span className="num hi">{r.a.registration}</span> <span className="muted" style={{ fontSize: 11.5 }}>{r.a.model}</span></td>
                 <td className="muted">{ENV_LABELS[r.profile.environment]}</td>
                 <td className="num">{r.a.totalCycles.toLocaleString()}</td>
-                <td className="num">{r.snap.fp.hasData ? `${r.snap.fp.shortPct}%` : '-'}</td>
+                <td className="num">{r.snap.fp.hasData ? `${r.snap.fp.pctBy.short} / ${r.snap.fp.pctBy.long} / ${r.snap.fp.pctBy.ultra}%` : '-'}</td>
                 <td className="num">{r.snap.hardLandings}</td>
                 <td className="num" style={{ color: r.primary >= 6 ? 'var(--red)' : undefined }}>{r.primary}</td>
                 <td className="num">{r.open}</td>
